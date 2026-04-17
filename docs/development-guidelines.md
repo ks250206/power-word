@@ -48,6 +48,7 @@ pnpm --filter @power-word/cli fmt
 pnpm fmt:check
 pnpm --filter @power-word/cli lint
 pnpm --filter @power-word/cli test
+pnpm build
 ```
 
 `pnpm fmt:check` は Prettier の検証のみ（CI と同じ）。整形だけ行う場合は `pnpm fmt` でよい。

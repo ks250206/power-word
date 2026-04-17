@@ -29,3 +29,4 @@
 | 21 | `embed-backend-test-fix` | completed | [steering/iterations/it-21-embed-backend-test-fix](iterations/it-21-embed-backend-test-fix) |
 | 22 | `skills-overview-skill` | completed | [steering/iterations/it-22-skills-overview-skill](iterations/it-22-skills-overview-skill) |
 | 23 | `skill-prefix-rename` | completed | [steering/iterations/it-23-skill-prefix-rename](iterations/it-23-skill-prefix-rename) |
+| 24 | `pw-bin-source-entrypoint` | completed | [steering/iterations/it-24-pw-bin-source-entrypoint](iterations/it-24-pw-bin-source-entrypoint) |

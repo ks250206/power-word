@@ -78,3 +78,4 @@ pnpm exec -- pw search keyword "<query>"
 | 21 | `embed-backend-test-fix` | completed | `register` 後の自動埋め込み失敗を解消し、既存 CLI テストをグリーンに戻す |
 | 22 | `skills-overview-skill` | completed | AI に skills 全体像を把握させる補助 skill を追加し、命名方針を整理する |
 | 23 | `skill-prefix-rename` | completed | skills 名を `pw-` 接頭辞付きに統一し、参照と link 対象を同期する |
+| 24 | `pw-bin-source-entrypoint` | completed | `pnpm exec -- pw` の stale dist 依存を解消し、bin 経由でも最新の skill 名が使われるようにする |

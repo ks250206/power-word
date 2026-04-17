@@ -12,19 +12,18 @@
 
 ## 最短の利用フロー（手元）
 
-リポジトリルートをカレントにした状態での例。ビルド後は **`pnpm exec -- pw <args>`** を使う（`exec` の直後の `--` が重要）。**`pnpm run pw -- <args>`** でもよいが、先頭に `> power-word@ …` が出るので、見栄えを揃えたいときは exec か **`pnpm run -s pw -- <args>`**。開発時は `pnpm --filter @power-word/cli dev -- <args>` に置き換えてもよい。
+リポジトリルートをカレントにした状態での例。依存導入後は **`pnpm exec -- pw <args>`** を使う（`exec` の直後の `--` が重要）。`pw` の bin は source を直接起動するので、**source 変更のたびに build を挟まなくても**最新実装が使われる。**`pnpm run pw -- <args>`** でもよいが、先頭に `> power-word@ …` が出るので、見栄えを揃えたいときは exec か **`pnpm run -s pw -- <args>`**。開発時は `pnpm --filter @power-word/cli dev -- <args>` に置き換えてもよい。
 
-1. **依存の導入とビルド**
+1. **依存の導入**
 
    ```bash
    pnpm install
    cd py && uv sync && cd ..
-   pnpm build
    ```
 
    `uv sync` で Python に **`markitdown[pdf]`**（[py/pyproject.toml](../py/pyproject.toml)）が入り、PDF を `convert` する際に利用される。
 
-   リポジトリ外から `pw` を使いたい場合は、ビルド後に `apps/cli` で `pnpm link --global` を実行する。解除は同じ場所で `pnpm unlink --global`。
+   リポジトリ外から `pw` を使いたい場合は、`apps/cli` で `pnpm link --global` を実行する。解除は同じ場所で `pnpm unlink --global`。
 
 2. **試用用のソースファイルを用意**（例: `~/tmp/sample.txt` に数行のテキスト。PDF も可だが、**実申請書をリポジトリにコミットしないこと**）。
 
@@ -72,6 +71,7 @@ cd py && uv sync
 pnpm fmt
 pnpm lint
 pnpm test
+pnpm build
 ```
 
 ## 一時ファイル

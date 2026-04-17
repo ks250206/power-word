@@ -14,6 +14,6 @@
     "lint": "pnpm --filter @power-word/cli lint",
     "fmt": "pnpm --filter @power-word/cli fmt",
     "fmt:check": "pnpm --filter @power-word/cli fmt:check",
-    "pw": "node ./apps/cli/dist/src/main.js"
+    "pw": "node ./apps/cli/bin/pw.mjs"
   }
 }

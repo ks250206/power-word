@@ -1,6 +1,14 @@
-import { mkdtempSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import {
+  mkdtempSync,
+  mkdirSync,
+  readFileSync,
+  readdirSync,
+  readlinkSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import { spawnSync } from "node:child_process";
 import { beforeEach, describe, expect, it } from "vitest";
 import { AGENT_SKILL_NAMES } from "../src/agentSkills.js";
 import { openDatabase } from "../src/db.js";
@@ -37,6 +45,10 @@ function captureStdout(): { chunks: string[]; restore: () => void } {
   };
 }
 
+function repoRootFromTestFile(): string {
+  return path.resolve(import.meta.dirname, "../../..");
+}
+
 describe("pw cli", () => {
   beforeEach(() => {
     const root = mkdtempSync(path.join(tmpdir(), "pw-root-"));
@@ -65,6 +77,57 @@ describe("pw cli", () => {
 
     expect(code).toBe(0);
     expect(capture.chunks.join("")).toContain("pw convert");
+  });
+
+  it("bin entrypoint links codex skills with prefixed names without relying on dist", () => {
+    const repoRoot = repoRootFromTestFile();
+    const binPath = path.join(repoRoot, "apps", "cli", "bin", "pw.mjs");
+    const codeRoot = mkdtempSync(path.join(tmpdir(), "pw-bin-code-"));
+    const runtimeRoot = mkdtempSync(path.join(tmpdir(), "pw-bin-runtime-"));
+    writeMinimalRepoWithSkills(codeRoot);
+    mkdirSync(path.join(runtimeRoot, "data"), { recursive: true });
+    mkdirSync(path.join(runtimeRoot, "tmp"), { recursive: true });
+
+    const linked = spawnSync(
+      process.execPath,
+      [binPath, "skills", "link", "--agent", "codex"],
+      {
+        cwd: repoRoot,
+        env: {
+          ...process.env,
+          PW_CODE_ROOT: codeRoot,
+          PW_ROOT: runtimeRoot,
+        },
+        encoding: "utf8",
+      },
+    );
+
+    expect(linked.status).toBe(0);
+    expect(linked.stdout).toContain("pw-convert-source");
+    expect(linked.stdout).toContain("pw-search-powerwords");
+
+    const codexLinks = readdirSync(path.join(codeRoot, ".agents", "skills"));
+    expect(codexLinks.sort()).toEqual([...AGENT_SKILL_NAMES].sort());
+    const linkTarget = readlinkSync(
+      path.join(codeRoot, ".agents", "skills", "pw-convert-source"),
+    );
+    expect(linkTarget).toContain("skills/codex/pw-convert-source");
+
+    const unlinked = spawnSync(
+      process.execPath,
+      [binPath, "skills", "unlink", "--agent", "codex"],
+      {
+        cwd: repoRoot,
+        env: {
+          ...process.env,
+          PW_CODE_ROOT: codeRoot,
+          PW_ROOT: runtimeRoot,
+        },
+        encoding: "utf8",
+      },
+    );
+
+    expect(unlinked.status).toBe(0);
   });
 
   it("converts text files and returns metadata", async () => {

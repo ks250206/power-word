@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "bin": {
-    "pw": "./dist/src/main.js"
+    "pw": "./bin/pw.mjs"
   },
   "scripts": {
     "build": "tsc -p tsconfig.json",
