@@ -12,17 +12,19 @@
 
 ## 初期セットアップ方針
 
-現時点では実装が未着手のため、具体コマンドは bootstrap 時に確定させる。少なくとも以下を整備する。
+初回 bootstrap では TypeScript CLI と Python backend を分けて管理する。
 
 1. 開発シェル起動方法
-2. `pnpm install` 手順
-3. `uv sync` 手順
+2. ルートでの `pnpm install` 手順
+3. `py/` 配下での `uv sync` 手順
 4. sqlite-vss とローカルモデルの配置方法
 5. `just help` で確認できる日常コマンド一覧
 
 ## 日常コマンドの想定
 
 ```bash
+pnpm install
+cd py && uv sync
 just help
 just fmt
 just lint
@@ -33,6 +35,18 @@ just test
 
 * 変換済みテキストは `tmp/converted/`
 * 候補 JSON は `tmp/candidates/`
+
+## モデル取得
+
+* 埋め込みモデルは初回 `embed` 実行時に自動ダウンロードする。
+* `search hybrid-rerank` はクエリ拡張・埋め込み（vector 脚）・リランク用の GGUF をそれぞれ初回利用時に取得する（サブプロセスごとに別モデルが読み込まれる）。
+* 保存先は `data/models/` とする。
+* オフライン環境で使う場合は、事前にモデル取得済み状態を作る。
+
+## 重い end-to-end テスト
+
+* 実モデルを読み込む統合テストは `PW_HEAVY_E2E=1` を設定したときのみ実行する（未設定時はスキップ）。
+* 初回は Hugging Face から複数 GB 級のダウンロードが発生し、CPU では数分かかる場合がある。
 
 ## 補足
 

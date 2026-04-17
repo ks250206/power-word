@@ -9,3 +9,7 @@
 | 01 | `ssot-bootstrap` | completed | [steering/iterations/it-01-ssot-bootstrap](iterations/it-01-ssot-bootstrap) |
 | 02 | `gitignore-and-initial-commit` | completed | [steering/iterations/it-02-gitignore-and-initial-commit](iterations/it-02-gitignore-and-initial-commit) |
 | 03 | `docs-consolidation` | completed | [steering/iterations/it-03-docs-consolidation](iterations/it-03-docs-consolidation) |
+| 04 | `bootstrap-cli-slice` | completed | [steering/iterations/it-04-bootstrap-cli-slice](iterations/it-04-bootstrap-cli-slice) |
+| 05 | `update-embedding-model` | completed | [steering/iterations/it-05-update-embedding-model](iterations/it-05-update-embedding-model) |
+| 06 | `vector-search-and-sqlite-vss` | completed | [steering/iterations/it-06-vector-search-and-sqlite-vss](iterations/it-06-vector-search-and-sqlite-vss) |
+| 07 | `hybrid-rerank-query-expansion-e2e` | completed | [steering/iterations/it-07-hybrid-rerank-query-expansion-e2e](iterations/it-07-hybrid-rerank-query-expansion-e2e) |

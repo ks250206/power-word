@@ -13,7 +13,7 @@
 * source ファイルを AI 可読テキストへ変換する
 * 承認済み辞書エントリを JSON 入力で登録する
 * 埋め込み生成とベクトル格納を実行する
-* キーワード検索 / ベクトル検索 / ハイブリッド検索を提供する
+* キーワード検索を提供し、ベクトル検索系の拡張点を維持する
 * DB 整合性確認と統計取得を行う
 
 ### CLI が担わないこと
@@ -42,6 +42,27 @@
 6. skill が承認済み候補を JSON 化して `pw register` または `pw register-batch` に渡す。
 7. skill が `pw embed` または `pw embed-all` を呼ぶ。
 8. 人間または skill が `pw search ...` / `pw show` / `pw similar` を使う。
+
+## v1 実装スコープ
+
+初回実装で完成対象とするのは以下とする。
+
+* `convert`
+* `register`
+* `register-batch`
+* `embed`
+* `embed-all`
+* `search keyword`
+* `search vector`
+* `search hybrid`
+* `show`
+* `similar`
+* `db doctor`
+* `db stats`
+
+以下は後続イテレーションで本実装する。
+
+* `search hybrid-rerank`
 
 ## 辞書エントリ要件
 
@@ -77,6 +98,7 @@
 * 同義語統合は行わず、`normalized_term` 一致のみを重複判定に使う。
 * 同じ `normalized_term` が既に存在する場合は、初回登録を維持して上書きしない。
 * source excerpt は保存しない。
+* 重複時は終了コード 0 で `skipped_duplicate` を返し、冪等操作として扱う。
 
 ## 例文要件
 
@@ -91,6 +113,16 @@
 4. 実施計画 / 方法
 5. 波及効果 / 実装
 
+### `context_type`
+
+例文の `context_type` は以下の固定 enum を必須とする。
+
+* `background`
+* `significance`
+* `novelty`
+* `methodology`
+* `impact`
+
 ## 検索機能
 
 ### 検索モード
@@ -99,6 +131,13 @@
 * `vector`
 * `hybrid`
 * `hybrid-rerank`
+
+### 各モードの意味
+
+* `keyword`: 通常 index ベースで `search_text` と主要列を検索する。
+* `vector`: クエリを埋め込み化し、sqlite-vss の近傍検索だけを返す。
+* `hybrid`: keyword と vector の候補を統合し、単純な統合スコアで再整列する。
+* `hybrid-rerank`: keyword と vector の候補を `hybrid` と同様に統合したうえで、`search_text` を文書とし Qwen3-Reranker（GGUF）で再順位付けする。ベクトル検索脚は既定でクエリ拡張モデル（`qmd-query-expansion-1.7B` の GGUF）から得た `vec:` 行を用いる。`--no-expand` で拡張をスキップし、元クエリと同じ脚にする。
 
 ### 検索結果の最小出力
 
@@ -109,11 +148,54 @@
 * 例文 1 件以上
 * `score`
 
+### 出力形式
+
+* デフォルト出力は人間向けテキストとする。
+* `--json` 指定時のみ機械可読 JSON を返す。
+
+## CLI 入出力契約
+
+### `pw convert <file>`
+
+* 標準出力は JSON とする。
+* 変換本文は stdout に出さず、`tmp/converted/` へ保存する。
+* 少なくとも以下を返す。
+
+  * `source_document_id`
+  * `source_path`
+  * `converted_text_path`
+  * `converter_name`
+  * `converter_version`
+  * `status`
+
+### `pw register --input <json>`
+
+* 入力は 1 entry の JSON のみを受ける。
+* `source_document_id` を必須とする。
+* 複数件は `pw register-batch --input <json>` を使う。
+
+### `pw similar <entry-id>`
+
+* 指定 entry の `search_text` ベクトル近傍を返す。
+* ベクトル未生成時は明示エラーを返す。
+
+### `pw embed --entry-id <id>` / `pw embed-all`
+
+* 埋め込みモデルは `hf:Qwen/Qwen3-Embedding-0.6B-GGUF/Qwen3-Embedding-0.6B-Q8_0.gguf` を使う。
+* モデルファイルは初回実行時に自動ダウンロードする。
+* 既存埋め込みが同一モデルで存在する場合は再生成をスキップしてよい。
+* モデルが変わった場合は再生成対象とする。
+
+### `pw search hybrid-rerank <query> [--json] [--no-expand]`
+
+* `--no-expand` を付けない場合、ベクトル検索に使うクエリ文字列はクエリ拡張モデルの出力から `vec:` 行を抽出したものを用いる（抽出に失敗した場合はユーザー入力クエリにフォールバックする）。
+* `--no-expand` を付けた場合、ベクトル検索脚はユーザー入力クエリそのものとする。
+* リランク後の `score` は reranker のスカラーに置き換える。
+
 ## 未確定事項
 
 以下は本書では枠組みのみを定め、厳密スキーマは別途詰める。
 
-* `register` 入力 JSON の完全スキーマ
-* `convert` の厳密出力形式
 * review 表示フォーマット
-* 検索結果 JSON スキーマ
+* keyword search の score 算出詳細
+* hybrid-rerank 時のスコアとベクトル脚の詳細チューニング

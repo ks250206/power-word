@@ -30,6 +30,12 @@ AI エージェントが行う高レベル運用フロー。抽出、整理、�
 
 低レベルの確定操作層。変換、登録、埋め込み、検索、DB 点検を担う。
 
+## モデル参照 URI（CLI・backend 定数の正）
+
+* 埋め込み: `hf:Qwen/Qwen3-Embedding-0.6B-GGUF/Qwen3-Embedding-0.6B-Q8_0.gguf`
+* クエリ拡張: `hf:tobil/qmd-query-expansion-1.7B-gguf/qmd-query-expansion-1.7B-q4_k_m.gguf`
+* リランク: `hf:Voodisss/Qwen3-Reranker-0.6B-GGUF-llama_cpp/Qwen3-Reranker-0.6B-Q4_K_M.gguf`
+
 ## 固定カテゴリ
 
 ### `problem_setting`

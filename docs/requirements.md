@@ -230,7 +230,7 @@ convert は ingest ではなく、あくまで**原文書を AI 可読テキス�
 
 以下のモデルを採用する。
 
-* 埋め込み: `embeddinggemma-300M`
+* 埋め込み: `hf:Qwen/Qwen3-Embedding-0.6B-GGUF/Qwen3-Embedding-0.6B-Q8_0.gguf`
 * rerank: `Qwen3-Reranker-0.6B`
 * クエリ拡張: `qmd-query-expansion-1.7B`
 
@@ -509,6 +509,7 @@ pw embed-all
 pw search keyword "<query>"
 pw search vector "<query>"
 pw search hybrid "<query>"
+pw search hybrid-rerank "<query>"
 pw show <entry-id>
 pw similar <entry-id>
 pw db doctor

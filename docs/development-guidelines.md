@@ -39,9 +39,9 @@
 TypeScript 例:
 
 ```bash
-oxfmt .
-oxlint .
-pnpm test
+pnpm --filter @power-word/cli fmt
+pnpm --filter @power-word/cli lint
+pnpm --filter @power-word/cli test
 ```
 
 Python 例:
@@ -63,8 +63,8 @@ git diff --check
 Git 未初期化ディレクトリでは、以下の等価チェックで代替してよい。
 
 ```bash
-rg -n "[ \t]+$" AGENTS.md README.md doc docs steering
-rg -n "^(<<<<<<<|=======|>>>>>>>)" AGENTS.md README.md doc docs steering
+rg -n "[ \t]+$" AGENTS.md README.md docs steering
+rg -n "^(<<<<<<<|=======|>>>>>>>)" AGENTS.md README.md docs steering
 ```
 
 ## リファクタ基準

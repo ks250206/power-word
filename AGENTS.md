@@ -19,3 +19,7 @@
 | 01 | `ssot-bootstrap` | completed | `docs/requirements.md` を基に SSOT の `docs/` 一式、README、steering を初期整備する |
 | 02 | `gitignore-and-initial-commit` | completed | Git 初期化後の `.gitignore` 整備と初回コミットを行う |
 | 03 | `docs-consolidation` | completed | SSOT と説明文の参照先を `docs/` に統合する |
+| 04 | `bootstrap-cli-slice` | completed | SSOT を実装計画に合わせて具体化し、`convert → register → keyword search` の最小スライスを実装する |
+| 05 | `update-embedding-model` | completed | 埋め込みモデルを Qwen3 Embedding GGUF に変更し、関連 SSOT と運用前提を更新する |
+| 06 | `vector-search-and-sqlite-vss` | completed | `embed / search vector / search hybrid / similar` と sqlite-vss、本番埋め込み接続を実装する |
+| 07 | `hybrid-rerank-query-expansion-e2e` | completed | `search hybrid-rerank`、クエリ拡張・リランク本接続、実モデル重い E2E を実装する |

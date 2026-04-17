@@ -1,0 +1,139 @@
+import { mkdtempSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { beforeEach, describe, expect, it } from "vitest";
+import { mergeHybrid, runCli } from "../src/cli.js";
+
+function captureStdout(): { chunks: string[]; restore: () => void } {
+  const chunks: string[] = [];
+  const write = process.stdout.write.bind(process.stdout);
+  process.stdout.write = ((chunk: string | Uint8Array) => {
+    chunks.push(String(chunk));
+    return true;
+  }) as typeof process.stdout.write;
+  return {
+    chunks,
+    restore: () => {
+      process.stdout.write = write;
+    },
+  };
+}
+
+describe("pw cli", () => {
+  beforeEach(() => {
+    const root = mkdtempSync(path.join(tmpdir(), "pw-root-"));
+    mkdirSync(path.join(root, "data"), { recursive: true });
+    mkdirSync(path.join(root, "tmp"), { recursive: true });
+    process.env.PW_ROOT = root;
+  });
+
+  it("converts text files and returns metadata", async () => {
+    const dir = mkdtempSync(path.join(tmpdir(), "pw-convert-"));
+    const input = path.join(dir, "sample.txt");
+    writeFileSync(input, "alpha beta");
+
+    const capture = captureStdout();
+    const code = await runCli(["convert", input]);
+    capture.restore();
+
+    expect(code).toBe(0);
+    const result = JSON.parse(capture.chunks.join(""));
+    expect(result.status).toBe("converted");
+    const converted = readFileSync(result.converted_text_path, "utf8");
+    expect(converted).toContain("alpha beta");
+  });
+
+  it("registers an entry and finds it with keyword search", async () => {
+    const dir = mkdtempSync(path.join(tmpdir(), "pw-register-"));
+    const source = path.join(dir, "sample.txt");
+    writeFileSync(source, "source body");
+
+    const convertCapture = captureStdout();
+    await runCli(["convert", source]);
+    convertCapture.restore();
+    const convertResult = JSON.parse(convertCapture.chunks.join(""));
+
+    const registerInput = path.join(dir, "entry.json");
+    writeFileSync(
+      registerInput,
+      JSON.stringify({
+        source_document_id: convertResult.source_document_id,
+        term: "学術的波及効果",
+        normalized_term: "学術的波及効果",
+        category: "impact",
+        meaning_summary: "研究成果の波及を示す語",
+        meaning_detailed: "成果の外部展開や寄与を示す。",
+        examples: [
+          { context_type: "background", sentence: "背景文です。" },
+          { context_type: "significance", sentence: "意義文です。" },
+          { context_type: "novelty", sentence: "独自性文です。" },
+          { context_type: "methodology", sentence: "方法文です。" },
+          { context_type: "impact", sentence: "波及効果文です。" },
+        ],
+      }),
+    );
+
+    const registerCapture = captureStdout();
+    const registerCode = await runCli(["register", "--input", registerInput]);
+    registerCapture.restore();
+
+    expect(registerCode).toBe(0);
+    expect(JSON.parse(registerCapture.chunks.join("")).status).toBe("created");
+
+    const searchCapture = captureStdout();
+    const searchCode = await runCli(["search", "keyword", "波及"]);
+    searchCapture.restore();
+
+    expect(searchCode).toBe(0);
+    expect(searchCapture.chunks.join("")).toContain("学術的波及効果");
+  });
+
+  it("returns an error for similar when embedding is missing", async () => {
+    const capture = captureStdout();
+    const code = await runCli(["similar", "missing-entry"]);
+    capture.restore();
+
+    expect(code).toBe(1);
+    expect(JSON.parse(capture.chunks.join("")).message).toContain(
+      "embedding not found",
+    );
+  });
+
+  it("merges hybrid results by entry id", () => {
+    const merged = mergeHybrid(
+      [
+        {
+          entry_id: "a",
+          term: "A",
+          category: "impact",
+          meaning_summary: "keyword",
+          example: "example-a",
+          score: 100,
+        },
+      ],
+      [
+        {
+          entry_id: "a",
+          term: "A",
+          category: "impact",
+          meaning_summary: "vector",
+          example: "example-a",
+          score: 0.75,
+        },
+        {
+          entry_id: "b",
+          term: "B",
+          category: "novelty",
+          meaning_summary: "vector-only",
+          example: "example-b",
+          score: 0.5,
+        },
+      ],
+    );
+
+    expect(merged).toHaveLength(2);
+    expect(merged[0].entry_id).toBe("a");
+    expect(merged[0].score).toBe(100.75);
+    expect(merged[1].entry_id).toBe("b");
+  });
+});

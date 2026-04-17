@@ -12,9 +12,11 @@ project-root/
     cli/
       src/
       tests/
+      package.json
   py/
     src/
     tests/
+    pyproject.toml
   docs/
     functional-design.md
     architecture.md
@@ -46,7 +48,6 @@ project-root/
   README.md
   package.json
   pnpm-workspace.yaml
-  pyproject.toml
   uv.lock
 ```
 
@@ -66,7 +67,7 @@ TypeScript 製 CLI 本体とそのテストを置く。
 
 ### `py/`
 
-Python 製の文書変換・外部ツール連携層を置く。
+Python 製の文書変換・ML backend を置く。
 
 ### `skills/`
 

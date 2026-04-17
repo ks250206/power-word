@@ -1,0 +1,309 @@
+import {
+  dbDoctor,
+  dbStats,
+  getEntry,
+  insertSourceDocument,
+  keywordSearch,
+  openDatabase,
+  registerEntry,
+} from "./db.js";
+import { readJsonFile, printJson } from "./io.js";
+import {
+  runPythonBackendJson,
+  runPythonBackendJsonWithStdin,
+} from "./python.js";
+import { assertRegisterEntryInput } from "./validation.js";
+import type {
+  BackendSearchResponse,
+  ConvertResult,
+  ExpandQueryResponse,
+  RegisterEntryInput,
+  RerankResponse,
+  SearchRow,
+} from "./types.js";
+
+function textFlag(args: string[]): boolean {
+  return !args.includes("--json");
+}
+
+function requireArgument(value: string | undefined, message: string): string {
+  if (!value) {
+    throw new Error(message);
+  }
+  return value;
+}
+
+function renderSearchRows(rows: ReturnType<typeof keywordSearch>): string {
+  if (rows.length === 0) {
+    return "No results";
+  }
+  return rows
+    .map((row) =>
+      [
+        `${row.term} [${row.category}] score=${row.score}`,
+        `  id: ${row.entry_id}`,
+        `  summary: ${row.meaning_summary}`,
+        `  example: ${row.example}`,
+      ].join("\n"),
+    )
+    .join("\n\n");
+}
+
+export function mergeHybrid(
+  keywordRows: SearchRow[],
+  vectorRows: SearchRow[],
+): SearchRow[] {
+  const merged = new Map<string, SearchRow>();
+
+  for (const row of keywordRows) {
+    merged.set(row.entry_id, row);
+  }
+
+  for (const row of vectorRows) {
+    const existing = merged.get(row.entry_id);
+    if (!existing) {
+      merged.set(row.entry_id, row);
+      continue;
+    }
+    merged.set(row.entry_id, {
+      ...existing,
+      score: existing.score + row.score,
+    });
+  }
+
+  return [...merged.values()].sort(
+    (a, b) => b.score - a.score || a.term.localeCompare(b.term),
+  );
+}
+
+export async function runCli(argv: string[]): Promise<number> {
+  const [command, subcommand, ...rest] = argv;
+  const database = openDatabase();
+
+  try {
+    if (command === "convert") {
+      const filePath = requireArgument(subcommand, "usage: pw convert <file>");
+      const result = runPythonBackendJson<
+        ConvertResult & {
+          original_filename: string;
+          checksum: string;
+          imported_at: string;
+        }
+      >(["convert", filePath]);
+      insertSourceDocument(database, {
+        id: result.source_document_id,
+        sourcePath: result.source_path,
+        originalFilename: result.original_filename,
+        checksum: result.checksum,
+        convertedTextPath: result.converted_text_path,
+        importedAt: result.imported_at,
+        converterName: result.converter_name,
+        converterVersion: result.converter_version,
+      });
+      printJson(result);
+      return 0;
+    }
+
+    if (command === "embed") {
+      if (subcommand !== "--entry-id") {
+        throw new Error("usage: pw embed --entry-id <id>");
+      }
+      const entryId = requireArgument(
+        rest[0],
+        "usage: pw embed --entry-id <id>",
+      );
+      printJson(runPythonBackendJson(["embed", entryId]));
+      return 0;
+    }
+
+    if (command === "embed-all") {
+      printJson(runPythonBackendJson(["embed-all"]));
+      return 0;
+    }
+
+    if (command === "register") {
+      if (subcommand !== "--input") {
+        throw new Error("usage: pw register --input <json>");
+      }
+      const inputPath = requireArgument(
+        rest[0],
+        "usage: pw register --input <json>",
+      );
+      const result = registerEntry(
+        database,
+        assertRegisterEntryInput(readJsonFile<RegisterEntryInput>(inputPath)),
+      );
+      printJson(result);
+      return 0;
+    }
+
+    if (command === "register-batch") {
+      if (subcommand !== "--input") {
+        throw new Error("usage: pw register-batch --input <json>");
+      }
+      const inputPath = requireArgument(
+        rest[0],
+        "usage: pw register-batch --input <json>",
+      );
+      const payload = readJsonFile<unknown>(inputPath);
+      if (!Array.isArray(payload)) {
+        throw new Error("register-batch input must be an array");
+      }
+      const results = payload.map((entry) =>
+        registerEntry(database, assertRegisterEntryInput(entry)),
+      );
+      printJson(results);
+      return 0;
+    }
+
+    if (command === "search" && subcommand === "keyword") {
+      const query = requireArgument(
+        rest[0],
+        "usage: pw search keyword <query> [--json]",
+      );
+      const rows = keywordSearch(database, query);
+      if (textFlag(rest.slice(1))) {
+        process.stdout.write(`${renderSearchRows(rows)}\n`);
+      } else {
+        printJson(rows);
+      }
+      return 0;
+    }
+
+    if (command === "search" && subcommand === "vector") {
+      const query = requireArgument(
+        rest[0],
+        "usage: pw search vector <query> [--json]",
+      );
+      const response = runPythonBackendJson<BackendSearchResponse>([
+        "vector-search",
+        query,
+      ]);
+      if (textFlag(rest.slice(1))) {
+        process.stdout.write(`${renderSearchRows(response.results)}\n`);
+      } else {
+        printJson(response.results);
+      }
+      return 0;
+    }
+
+    if (command === "search" && subcommand === "hybrid") {
+      const query = requireArgument(
+        rest[0],
+        "usage: pw search hybrid <query> [--json]",
+      );
+      const keywordRows = keywordSearch(database, query);
+      const vectorResponse = runPythonBackendJson<BackendSearchResponse>([
+        "vector-search",
+        query,
+      ]);
+      const merged = mergeHybrid(keywordRows, vectorResponse.results);
+      if (textFlag(rest.slice(1))) {
+        process.stdout.write(`${renderSearchRows(merged)}\n`);
+      } else {
+        printJson(merged);
+      }
+      return 0;
+    }
+
+    if (command === "search" && subcommand === "hybrid-rerank") {
+      const query = requireArgument(
+        rest[0],
+        "usage: pw search hybrid-rerank <query> [--json] [--no-expand]",
+      );
+      const tail = rest.slice(1);
+      const noExpand = tail.includes("--no-expand");
+      let vectorQuery = query;
+      if (!noExpand) {
+        const expanded = runPythonBackendJson<ExpandQueryResponse>([
+          "expand-query",
+          query,
+        ]);
+        vectorQuery = expanded.vec_query;
+      }
+      const keywordRows = keywordSearch(database, query);
+      const vectorResponse = runPythonBackendJson<BackendSearchResponse>([
+        "vector-search",
+        vectorQuery,
+      ]);
+      const merged = mergeHybrid(keywordRows, vectorResponse.results);
+      const reranked = runPythonBackendJsonWithStdin<RerankResponse>(
+        ["rerank"],
+        JSON.stringify({ query, candidates: merged }),
+      );
+      const rows = reranked.results;
+      const jsonArgs = tail.filter((flag) => flag !== "--no-expand");
+      if (textFlag(jsonArgs)) {
+        process.stdout.write(`${renderSearchRows(rows)}\n`);
+      } else {
+        printJson(rows);
+      }
+      return 0;
+    }
+
+    if (command === "show") {
+      const entryId = requireArgument(
+        subcommand,
+        "usage: pw show <entry-id> [--json]",
+      );
+      const entry = getEntry(database, entryId);
+      if (!entry) {
+        throw new Error(`entry not found: ${entryId}`);
+      }
+      if (textFlag(rest)) {
+        process.stdout.write(
+          [
+            `${entry.term} [${entry.category}]`,
+            `id: ${entry.entry_id}`,
+            `normalized: ${entry.normalized_term}`,
+            `summary: ${entry.meaning_summary}`,
+            `detail: ${entry.meaning_detailed}`,
+            "examples:",
+            ...entry.examples.map(
+              (example) =>
+                `  ${example.example_index}. (${example.context_type}) ${example.sentence}`,
+            ),
+          ].join("\n") + "\n",
+        );
+      } else {
+        printJson(entry);
+      }
+      return 0;
+    }
+
+    if (command === "similar") {
+      const entryId = requireArgument(
+        subcommand,
+        "usage: pw similar <entry-id> [--json]",
+      );
+      const response = runPythonBackendJson<BackendSearchResponse>([
+        "similar",
+        entryId,
+      ]);
+      if (textFlag(rest)) {
+        process.stdout.write(`${renderSearchRows(response.results)}\n`);
+      } else {
+        printJson(response.results);
+      }
+      return 0;
+    }
+
+    if (command === "db" && subcommand === "doctor") {
+      printJson(dbDoctor(database));
+      return 0;
+    }
+
+    if (command === "db" && subcommand === "stats") {
+      printJson(dbStats(database));
+      return 0;
+    }
+
+    throw new Error("unknown command");
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    printJson({ status: "error", message });
+    return 1;
+  } finally {
+    database.close();
+  }
+}
