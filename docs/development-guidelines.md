@@ -13,7 +13,12 @@
 
 | 変更内容 | 更新先 |
 | --- | --- |
-| 機能設計（構成・データモデル・API） | [@docs/functional-design.md](functional-design.md) |
+| SSOT の入口・文書間の優先順位 | [@docs/ssot-index.md](ssot-index.md) |
+| 機能設計（構成・CLI 契約・検索） | [@docs/functional-design.md](functional-design.md) |
+| データモデル（論理・SQLite / vss） | [@docs/data-model.md](data-model.md) |
+| CLI 早見（一覧） | [@docs/cli-spec.md](cli-spec.md) |
+| Skills（エージェント運用） | [@docs/skills-spec.md](skills-spec.md) |
+| テスト戦略（方針・観点。コマンドは下記） | [@docs/testing-strategy.md](testing-strategy.md) |
 | 技術仕様・アーキテクチャ | [@docs/architecture.md](architecture.md) |
 | リポジトリ構造 | [@docs/repository-structure.md](repository-structure.md) |
 | 開発ガイドライン（テスト・Git・イテレーション等） | [@docs/development-guidelines.md](development-guidelines.md) |

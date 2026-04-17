@@ -7,9 +7,14 @@
 
 ## この文書の位置づけ
 
-このファイルは初期要件メモであり、実装時の SSOT は `docs/` 配下を正とする。要件の確定内容は以下へ反映する。
+このファイルは初期要件メモであり、実装時の SSOT は `docs/` 配下を正とする。文書間の読み順・優先順位は [docs/ssot-index.md](ssot-index.md) を参照。要件の確定内容は以下へ反映する。
 
+* SSOT 一覧: [docs/ssot-index.md](ssot-index.md)
 * 機能設計: [docs/functional-design.md](functional-design.md)
+* データモデル: [docs/data-model.md](data-model.md)
+* CLI 早見: [docs/cli-spec.md](cli-spec.md)
+* Skills: [docs/skills-spec.md](skills-spec.md)
+* テスト戦略: [docs/testing-strategy.md](testing-strategy.md)
 * 技術仕様: [docs/architecture.md](architecture.md)
 * リポジトリ構造: [docs/repository-structure.md](repository-structure.md)
 * 開発ガイドライン: [docs/development-guidelines.md](development-guidelines.md)
@@ -598,48 +603,32 @@ HITL 用に候補一覧を提示し、承認可否を整理する。
 
 ```text
 project-root/
-  apps/
-    cli/
-      src/
-      tests/
-  py/
-    src/
-    tests/
+  apps/cli/src/ tests/
+  py/src/ tests/
   docs/
-    requirements.md
-    architecture.md
+    ssot-index.md
+    functional-design.md
     data-model.md
     cli-spec.md
     skills-spec.md
     testing-strategy.md
-  iterations/
-    0001_bootstrap.md
-  skills/
-    codex/
-      convert-source/
-      extract-powerwords/
-      review-candidates/
-      register-approved/
-      search-powerwords/
-    claude-code/
-      convert-source/
-      extract-powerwords/
-      review-candidates/
-      register-approved/
-      search-powerwords/
-  tmp/
-    converted/
-    candidates/
-  data/
-    app.db
-    models/
-  AGENTS.md
-  CLAUDE.md
-  package.json
-  pnpm-workspace.yaml
-  pyproject.toml
-  uv.lock
+    architecture.md
+    repository-structure.md
+    development-guidelines.md
+    local-development.md
+    production-operations.md
+    glossary.md
+    requirements.md
+  steering/
+    iterations/it-NN-<slug>/
+  skills/codex/ ...  skills/claude-code/ ...
+  tmp/  data/
+  AGENTS.md  CLAUDE.md
+  package.json  pnpm-workspace.yaml
+  py/pyproject.toml  py/uv.lock
 ```
+
+イテレーション記録はルート直下の `iterations/` ではなく **`steering/iterations/`** に置く。
 
 ---
 
@@ -651,7 +640,7 @@ project-root/
 * モックは極力使わない
 * 実 DB、実ファイル、CLI を使った統合テストを重視する
 * docs/ を SSOT とする
-* 各実装単位は iterations/ に記録する
+* 各実装単位は `steering/iterations/` に記録する
 
 ### 16.2 テスト
 

@@ -38,6 +38,8 @@
 * sqlite-vss にベクトルを保存する。
 * 通常 index によるキーワード検索を提供する。
 
+テーブルと vss の対応は [data-model.md](data-model.md) を参照。
+
 ## 技術選定
 
 ### 言語とランタイム

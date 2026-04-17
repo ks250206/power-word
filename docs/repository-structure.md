@@ -21,14 +21,19 @@ project-root/
     tests/
     pyproject.toml
   docs/
+    ssot-index.md
     functional-design.md
-    architecture.md
+    data-model.md
+    cli-spec.md
     skills-spec.md
+    testing-strategy.md
+    architecture.md
     repository-structure.md
     development-guidelines.md
     local-development.md
     production-operations.md
     glossary.md
+    requirements.md
   steering/
     README.md
     planning/
@@ -59,7 +64,7 @@ project-root/
 
 ### `docs/`
 
-SSOT。設計、アーキテクチャ、開発ガイドライン、用語集を置く。
+SSOT。入口は [ssot-index.md](ssot-index.md)。設計、データモデル、CLI 早見、skills、テスト戦略、アーキテクチャ、開発ガイドライン、用語集を置く。
 
 ### `steering/`
 

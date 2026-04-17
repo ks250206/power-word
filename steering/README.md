@@ -15,3 +15,4 @@
 | 07 | `hybrid-rerank-query-expansion-e2e` | completed | [steering/iterations/it-07-hybrid-rerank-query-expansion-e2e](iterations/it-07-hybrid-rerank-query-expansion-e2e) |
 | 08 | `ci-sqlite-vss-quality-gate` | completed | [steering/iterations/it-08-ci-sqlite-vss-quality-gate](iterations/it-08-ci-sqlite-vss-quality-gate) |
 | 09 | `skills-bootstrap` | completed | [steering/iterations/it-09-skills-bootstrap](iterations/it-09-skills-bootstrap) |
+| 10 | `ssot-consolidation` | completed | [steering/iterations/it-10-ssot-consolidation](iterations/it-10-ssot-consolidation) |

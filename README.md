@@ -52,6 +52,7 @@ pnpm build
 
 | 種別 | 参照 |
 | --- | --- |
+| **SSOT の一覧・読む順** | [docs/ssot-index.md](docs/ssot-index.md) |
 | **利用イメージ・CLI 契約** | [docs/functional-design.md](docs/functional-design.md) |
 | **AI / skills（Codex・Claude 向け手順）** | [docs/skills-spec.md](docs/skills-spec.md) |
 | **セットアップの詳細・最短フロー** | [docs/local-development.md](docs/local-development.md) |

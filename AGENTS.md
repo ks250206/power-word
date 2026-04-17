@@ -25,3 +25,4 @@
 | 07 | `hybrid-rerank-query-expansion-e2e` | completed | `search hybrid-rerank`、クエリ拡張・リランク本接続、実モデル重い E2E を実装する |
 | 08 | `ci-sqlite-vss-quality-gate` | completed | GitHub Actions で fmt/lint/test/build と Python ruff/pytest を実行し、CI 方針を SSOT に反映する |
 | 09 | `skills-bootstrap` | completed | `docs/skills-spec.md`・`skills/codex|claude-code/*/SKILL.md`・`CLAUDE.md` で skills 要件と Codex/Claude 連携を満たす |
+| 10 | `ssot-consolidation` | completed | `docs/ssot-index.md` と `data-model` / `cli-spec` / `testing-strategy` を追加し、要件メモ・責務表・README を同期する |
