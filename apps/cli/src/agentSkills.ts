@@ -1,4 +1,5 @@
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 
 /** Must match the shipped skill names in [docs/skills-spec.md](../../../docs/skills-spec.md). */
@@ -14,6 +15,9 @@ export const AGENT_SKILL_NAMES = [
 export type AgentSkillName = (typeof AGENT_SKILL_NAMES)[number];
 export const AGENT_SKILL_FLAVORS = ["claude", "codex"] as const;
 export type AgentSkillFlavor = (typeof AGENT_SKILL_FLAVORS)[number];
+export type SkillsInstallTarget =
+  | { mode: "project"; root: string }
+  | { mode: "global"; home: string };
 
 export type SkillLinkRow = {
   name: string;
@@ -24,7 +28,9 @@ export type SkillLinkRow = {
 
 export type SkillsLinkResult = {
   status: "ok";
-  repo_root: string;
+  source_repo_root: string;
+  target_mode: SkillsInstallTarget["mode"];
+  target_root: string;
   selected_agent: "all" | AgentSkillFlavor;
   claude?: SkillLinkRow[];
   codex?: SkillLinkRow[];
@@ -45,14 +51,18 @@ export type SkillStatusEntry = {
 
 export type SkillsStatusResult = {
   status: "ok";
-  repo_root: string;
+  source_repo_root: string;
+  target_mode: SkillsInstallTarget["mode"];
+  target_root: string;
   selected_agent: "all" | AgentSkillFlavor;
   entries: SkillStatusEntry[];
 };
 
 export type SkillsUnlinkResult = {
   status: "ok";
-  repo_root: string;
+  source_repo_root: string;
+  target_mode: SkillsInstallTarget["mode"];
+  target_root: string;
   selected_agent: "all" | AgentSkillFlavor;
   removed: string[];
   skipped_missing: string[];
@@ -62,10 +72,40 @@ function selectedFlavors(agent: "all" | AgentSkillFlavor): AgentSkillFlavor[] {
   return agent === "all" ? [...AGENT_SKILL_FLAVORS] : [agent];
 }
 
-function assertSkillSourcesExist(root: string): void {
+export function defaultSkillsInstallTarget(
+  targetRoot?: string,
+  globalInstall = false,
+): SkillsInstallTarget {
+  if (globalInstall) {
+    return { mode: "global", home: os.homedir() };
+  }
+  return { mode: "project", root: path.resolve(targetRoot ?? process.cwd()) };
+}
+
+function installRoot(target: SkillsInstallTarget): string {
+  return target.mode === "project" ? target.root : target.home;
+}
+
+function linkDirForTarget(
+  target: SkillsInstallTarget,
+  flavor: AgentSkillFlavor,
+): string {
+  const root = installRoot(target);
+  return flavor === "claude"
+    ? path.join(root, ".claude", "skills")
+    : path.join(root, ".agents", "skills");
+}
+
+function assertSkillSourcesExist(sourceRoot: string): void {
   for (const name of AGENT_SKILL_NAMES) {
-    const claudeMd = path.join(root, "skills", "claude-code", name, "SKILL.md");
-    const codexMd = path.join(root, "skills", "codex", name, "SKILL.md");
+    const claudeMd = path.join(
+      sourceRoot,
+      "skills",
+      "claude-code",
+      name,
+      "SKILL.md",
+    );
+    const codexMd = path.join(sourceRoot, "skills", "codex", name, "SKILL.md");
     if (!fs.existsSync(claudeMd)) {
       throw new Error(`missing skill file: ${claudeMd}`);
     }
@@ -93,18 +133,16 @@ function removeLinkIfSymlink(linkPath: string): void {
 }
 
 function linkOne(
-  root: string,
+  sourceRoot: string,
+  target: SkillsInstallTarget,
   flavor: AgentSkillFlavor,
   name: AgentSkillName,
 ): SkillLinkRow {
   const sourceDir =
     flavor === "claude"
-      ? path.join(root, "skills", "claude-code", name)
-      : path.join(root, "skills", "codex", name);
-  const linkDir =
-    flavor === "claude"
-      ? path.join(root, ".claude", "skills")
-      : path.join(root, ".agents", "skills");
+      ? path.join(sourceRoot, "skills", "claude-code", name)
+      : path.join(sourceRoot, "skills", "codex", name);
+  const linkDir = linkDirForTarget(target, flavor);
   const linkPath = path.join(linkDir, name);
   fs.mkdirSync(linkDir, { recursive: true });
   removeLinkIfSymlink(linkPath);
@@ -119,19 +157,22 @@ function linkOne(
 }
 
 export function linkAgentSkills(
-  root: string,
+  sourceRoot: string,
+  target: SkillsInstallTarget = defaultSkillsInstallTarget(sourceRoot),
   agent: "all" | AgentSkillFlavor = "all",
 ): SkillsLinkResult {
-  assertSkillSourcesExist(root);
+  assertSkillSourcesExist(sourceRoot);
   const result: SkillsLinkResult = {
     status: "ok",
-    repo_root: root,
+    source_repo_root: sourceRoot,
+    target_mode: target.mode,
+    target_root: installRoot(target),
     selected_agent: agent,
   };
   for (const flavor of selectedFlavors(agent)) {
     const rows: SkillLinkRow[] = [];
     for (const name of AGENT_SKILL_NAMES) {
-      rows.push(linkOne(root, flavor, name));
+      rows.push(linkOne(sourceRoot, target, flavor, name));
     }
     result[flavor] = rows;
   }
@@ -139,16 +180,14 @@ export function linkAgentSkills(
 }
 
 export function unlinkAgentSkills(
-  root: string,
+  sourceRoot: string,
+  target: SkillsInstallTarget = defaultSkillsInstallTarget(sourceRoot),
   agent: "all" | AgentSkillFlavor = "all",
 ): SkillsUnlinkResult {
   const removed: string[] = [];
   const skipped_missing: string[] = [];
   for (const flavor of selectedFlavors(agent)) {
-    const linkDir =
-      flavor === "claude"
-        ? path.join(root, ".claude", "skills")
-        : path.join(root, ".agents", "skills");
+    const linkDir = linkDirForTarget(target, flavor);
     for (const name of AGENT_SKILL_NAMES) {
       const linkPath = path.join(linkDir, name);
       if (!fs.existsSync(linkPath)) {
@@ -167,7 +206,9 @@ export function unlinkAgentSkills(
   }
   return {
     status: "ok",
-    repo_root: root,
+    source_repo_root: sourceRoot,
+    target_mode: target.mode,
+    target_root: installRoot(target),
     selected_agent: agent,
     removed,
     skipped_missing,
@@ -175,19 +216,17 @@ export function unlinkAgentSkills(
 }
 
 function statusOne(
-  root: string,
+  sourceRoot: string,
+  target: SkillsInstallTarget,
   flavor: AgentSkillFlavor,
   name: AgentSkillName,
 ): SkillStatusEntry {
-  const linkDir =
-    flavor === "claude"
-      ? path.join(root, ".claude", "skills")
-      : path.join(root, ".agents", "skills");
+  const linkDir = linkDirForTarget(target, flavor);
   const linkPath = path.join(linkDir, name);
   const expectedTarget =
     flavor === "claude"
-      ? path.join(root, "skills", "claude-code", name)
-      : path.join(root, "skills", "codex", name);
+      ? path.join(sourceRoot, "skills", "claude-code", name)
+      : path.join(sourceRoot, "skills", "codex", name);
   if (!fs.existsSync(linkPath)) {
     return {
       flavor,
@@ -238,14 +277,22 @@ function statusOne(
 }
 
 export function statusAgentSkills(
-  root: string,
+  sourceRoot: string,
+  target: SkillsInstallTarget = defaultSkillsInstallTarget(sourceRoot),
   agent: "all" | AgentSkillFlavor = "all",
 ): SkillsStatusResult {
   const entries: SkillStatusEntry[] = [];
   for (const flavor of selectedFlavors(agent)) {
     for (const name of AGENT_SKILL_NAMES) {
-      entries.push(statusOne(root, flavor, name));
+      entries.push(statusOne(sourceRoot, target, flavor, name));
     }
   }
-  return { status: "ok", repo_root: root, selected_agent: agent, entries };
+  return {
+    status: "ok",
+    source_repo_root: sourceRoot,
+    target_mode: target.mode,
+    target_root: installRoot(target),
+    selected_agent: agent,
+    entries,
+  };
 }

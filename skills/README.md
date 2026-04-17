@@ -26,7 +26,7 @@ pw-convert-source
 | `codex/<name>/SKILL.md` | 実行手順の**本文**（HITL を冒頭で明示） |
 | `claude-code/<name>/SKILL.md` | `codex` 側への参照（重複を避ける） |
 
-Codex / Claude Code が実際に読む **`.agents/skills/` や `.claude/skills/` への配置**は、リポジトリルートで **`pw skills link --agent <claude|codex|all>`**（状態は `pw skills status --agent <...>`、解除は `pw skills unlink --agent <...>`）が利用できます。
+Codex / Claude Code が実際に読む **`.agents/skills/` や `.claude/skills/` への配置**は、**`pw skills link --agent <claude|codex|all>`** が利用できます。既定では `power-word` リポジトリ自身へ張り、**`--target <project-dir>`** で別プロジェクト、**`--global`** でホーム配下（Codex=`~/.agents/skills`, Claude=`~/.claude/skills`）を対象にできます。状態は `pw skills status ...`、解除は `pw skills unlink ...`。
 
 ## 標準 skill
 

@@ -10,6 +10,7 @@ import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import {
   AGENT_SKILL_NAMES,
+  defaultSkillsInstallTarget,
   linkAgentSkills,
   statusAgentSkills,
   unlinkAgentSkills,
@@ -43,10 +44,13 @@ describe("agentSkills", () => {
   });
 
   it("link creates symlinks and status reports symlink_ok", () => {
-    const root = mkdtempSync(path.join(tmpdir(), "pw-skills-"));
-    writeMinimalSkillRepo(root);
+    const sourceRoot = mkdtempSync(path.join(tmpdir(), "pw-skills-src-"));
+    writeMinimalSkillRepo(sourceRoot);
 
-    const linked = linkAgentSkills(root);
+    const linked = linkAgentSkills(sourceRoot);
+    expect(linked.source_repo_root).toBe(sourceRoot);
+    expect(linked.target_root).toBe(sourceRoot);
+    expect(linked.target_mode).toBe("project");
     expect(linked.claude).toHaveLength(AGENT_SKILL_NAMES.length);
     expect(linked.codex).toHaveLength(AGENT_SKILL_NAMES.length);
 
@@ -58,36 +62,88 @@ describe("agentSkills", () => {
       );
     }
 
-    const st = statusAgentSkills(root);
+    const st = statusAgentSkills(sourceRoot);
     expect(st.entries.every((e) => e.state === "symlink_ok")).toBe(true);
   });
 
   it("unlink removes symlinks; second unlink skips missing", () => {
-    const root = mkdtempSync(path.join(tmpdir(), "pw-skills-"));
-    writeMinimalSkillRepo(root);
-    linkAgentSkills(root);
+    const sourceRoot = mkdtempSync(path.join(tmpdir(), "pw-skills-src-"));
+    writeMinimalSkillRepo(sourceRoot);
+    linkAgentSkills(sourceRoot);
 
-    const first = unlinkAgentSkills(root);
+    const first = unlinkAgentSkills(sourceRoot);
     expect(first.removed.length).toBe(AGENT_SKILL_NAMES.length * 2);
     expect(first.skipped_missing.length).toBe(0);
 
-    const second = unlinkAgentSkills(root);
+    const second = unlinkAgentSkills(sourceRoot);
     expect(second.removed.length).toBe(0);
     expect(second.skipped_missing.length).toBe(AGENT_SKILL_NAMES.length * 2);
   });
 
   it("link and status can target only one agent flavor", () => {
-    const root = mkdtempSync(path.join(tmpdir(), "pw-skills-one-"));
-    writeMinimalSkillRepo(root);
+    const sourceRoot = mkdtempSync(path.join(tmpdir(), "pw-skills-one-"));
+    writeMinimalSkillRepo(sourceRoot);
 
-    const linked = linkAgentSkills(root, "codex");
+    const linked = linkAgentSkills(
+      sourceRoot,
+      defaultSkillsInstallTarget(sourceRoot),
+      "codex",
+    );
     expect(linked.selected_agent).toBe("codex");
     expect(linked.claude).toBeUndefined();
     expect(linked.codex).toHaveLength(AGENT_SKILL_NAMES.length);
 
-    const st = statusAgentSkills(root, "codex");
+    const st = statusAgentSkills(
+      sourceRoot,
+      defaultSkillsInstallTarget(sourceRoot),
+      "codex",
+    );
     expect(st.selected_agent).toBe("codex");
     expect(st.entries).toHaveLength(AGENT_SKILL_NAMES.length);
     expect(st.entries.every((e) => e.flavor === "codex")).toBe(true);
+  });
+
+  it("link can target another project root", () => {
+    const sourceRoot = mkdtempSync(path.join(tmpdir(), "pw-skills-src-"));
+    const targetRoot = mkdtempSync(path.join(tmpdir(), "pw-skills-target-"));
+    writeMinimalSkillRepo(sourceRoot);
+
+    const linked = linkAgentSkills(
+      sourceRoot,
+      defaultSkillsInstallTarget(targetRoot),
+      "codex",
+    );
+    expect(linked.target_root).toBe(targetRoot);
+    expect(
+      lstatSync(
+        path.join(targetRoot, ".agents", "skills", "pw-convert-source"),
+      ).isSymbolicLink(),
+    ).toBe(true);
+
+    const st = statusAgentSkills(
+      sourceRoot,
+      defaultSkillsInstallTarget(targetRoot),
+      "codex",
+    );
+    expect(st.entries.every((e) => e.state === "symlink_ok")).toBe(true);
+  });
+
+  it("link can target global home directories", () => {
+    const sourceRoot = mkdtempSync(path.join(tmpdir(), "pw-skills-src-"));
+    const fakeHome = mkdtempSync(path.join(tmpdir(), "pw-skills-home-"));
+    writeMinimalSkillRepo(sourceRoot);
+
+    const linked = linkAgentSkills(
+      sourceRoot,
+      { mode: "global", home: fakeHome },
+      "claude",
+    );
+    expect(linked.target_mode).toBe("global");
+    expect(linked.target_root).toBe(fakeHome);
+    expect(
+      lstatSync(
+        path.join(fakeHome, ".claude", "skills", "pw-convert-source"),
+      ).isSymbolicLink(),
+    ).toBe(true);
   });
 });

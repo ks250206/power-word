@@ -257,12 +257,13 @@
 * 標準出力は JSON とし、`database_path`、`removed_existing`、初期化後の `stats` を返す。
 * `tmp/` やモデルキャッシュは消さない。対象は SQLite DB ファイルのみ。
 
-### `pw skills link` / `pw skills unlink` / `pw skills status [--agent <claude|codex|all>] [--json]`
+### `pw skills link` / `pw skills unlink` / `pw skills status [--agent <claude|codex|all>] [--target <dir> | --global] [--json]`
 
-* **SQLite や `PW_ROOT` のデータベースには触れない**。リポジトリルート（`py/src/power_word_backend.py` から辿れるディレクトリ）を基準に、[skills-spec.md](skills-spec.md) の同梱 skill について、**`skills/claude-code/<name>` → `.claude/skills/<name>`** および **`skills/codex/<name>` → `.agents/skills/<name>`** へ **ディレクトリのシンボリックリンク**を作成・削除する。
+* **SQLite や `PW_ROOT` のデータベースには触れない**。リポジトリルート（`py/src/power_word_backend.py` から辿れるディレクトリ）を source として、[skills-spec.md](skills-spec.md) の同梱 skill を **target 側の agent skill ディレクトリ**へディレクトリ symlink で作成・削除・検査する。
 * `--agent` は `claude` / `codex` / `all` を取る。省略時は **`all`** とし、既存挙動を維持する。
+* target の既定は source repo 自身とする。`--target <dir>` で別プロジェクト root、`--global` でユーザーのホーム配下（Codex=`~/.agents/skills`、Claude=`~/.claude/skills`）を対象にする。`--target` と `--global` の併用は不可。
 * `link` は各ソース側に `SKILL.md` があることを前提とする。既存がシンボリックリンクなら上書き、**実ディレクトリや通常ファイルがあればエラー**とする。
-* `status` は対象 flavor の各リンク状態（`symlink_ok` / `missing` / `not_symlink` 等）を返す。`--json` 時は `selected_agent` と `entries` を含むオブジェクト。既定は人間向けテキスト。
+* `status` は対象 flavor の各リンク状態（`symlink_ok` / `missing` / `not_symlink` 等）を返す。`--json` 時は `source_repo_root`、`target_mode`、`target_root`、`selected_agent`、`entries` を含むオブジェクト。既定は人間向けテキスト。
 * テストや上級者向けに、リポジトリルートだけ **`PW_CODE_ROOT` 環境変数**で上書きできる（そのパスに `py/src/power_word_backend.py` が必要）。
 * Windows 等でシンボリックリンクが制限される場合は OS / 権限のドキュメントを参照し、手動コピーや開発者モードでの有効化を検討する。
 

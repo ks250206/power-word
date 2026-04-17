@@ -30,3 +30,5 @@
 | 22 | `skills-overview-skill` | completed | [steering/iterations/it-22-skills-overview-skill](iterations/it-22-skills-overview-skill) |
 | 23 | `skill-prefix-rename` | completed | [steering/iterations/it-23-skill-prefix-rename](iterations/it-23-skill-prefix-rename) |
 | 24 | `pw-bin-source-entrypoint` | completed | [steering/iterations/it-24-pw-bin-source-entrypoint](iterations/it-24-pw-bin-source-entrypoint) |
+| 25 | `readme-global-usage-and-requirements` | completed | [steering/iterations/it-25-readme-global-usage-and-requirements](iterations/it-25-readme-global-usage-and-requirements) |
+| 26 | `skills-target-and-global-link` | completed | [steering/iterations/it-26-skills-target-and-global-link](iterations/it-26-skills-target-and-global-link) |

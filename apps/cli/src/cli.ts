@@ -14,11 +14,13 @@ import {
 import { codeRootForAgentSkills, dbPath, runtimeRoot } from "./paths.js";
 import {
   AGENT_SKILL_FLAVORS,
+  defaultSkillsInstallTarget,
   linkAgentSkills,
   statusAgentSkills,
   unlinkAgentSkills,
   type AgentSkillFlavor,
   type SkillLinkRow,
+  type SkillsInstallTarget,
   type SkillsLinkResult,
   type SkillsStatusResult,
   type SkillsUnlinkResult,
@@ -238,9 +240,9 @@ function printUsage(): void {
       "  pw stats [--json]",
       "",
       "Agent skills (Codex / Claude Code):",
-      "  pw skills link [--agent claude|codex|all]",
-      "  pw skills unlink [--agent claude|codex|all]",
-      "  pw skills status [--agent claude|codex|all] [--json]",
+      "  pw skills link [--agent claude|codex|all] [--target <dir> | --global]",
+      "  pw skills unlink [--agent claude|codex|all] [--target <dir> | --global]",
+      "  pw skills status [--agent claude|codex|all] [--target <dir> | --global] [--json]",
       "",
       "Database:",
       "  pw db init --force",
@@ -272,7 +274,7 @@ function selectedFlavorRows(
 
 function formatAgentSkillsLinkText(data: SkillsLinkResult): string {
   const lines: string[] = [
-    `Linked agent skills (repo: ${data.repo_root}, agent: ${selectedAgentLabel(data.selected_agent)})`,
+    `Linked agent skills (source: ${data.source_repo_root}, target: ${data.target_root}, mode: ${data.target_mode}, agent: ${selectedAgentLabel(data.selected_agent)})`,
     "",
   ];
   for (const [flavor, rows] of selectedFlavorRows(data)) {
@@ -291,7 +293,7 @@ function formatAgentSkillsLinkText(data: SkillsLinkResult): string {
 
 function formatAgentSkillsUnlinkText(data: SkillsUnlinkResult): string {
   const lines: string[] = [
-    `Removed agent skill symlinks (repo: ${data.repo_root}, agent: ${selectedAgentLabel(data.selected_agent)})`,
+    `Removed agent skill symlinks (source: ${data.source_repo_root}, target: ${data.target_root}, mode: ${data.target_mode}, agent: ${selectedAgentLabel(data.selected_agent)})`,
     "",
   ];
   if (data.removed.length === 0) {
@@ -325,7 +327,7 @@ const SKILL_STATE_LABEL: Record<
 
 function formatAgentSkillsStatusText(data: SkillsStatusResult): string {
   const lines: string[] = [
-    `Agent skill symlinks (repo: ${data.repo_root}, agent: ${selectedAgentLabel(data.selected_agent)})`,
+    `Agent skill symlinks (source: ${data.source_repo_root}, target: ${data.target_root}, mode: ${data.target_mode}, agent: ${selectedAgentLabel(data.selected_agent)})`,
     "",
   ];
   for (const flavor of AGENT_SKILL_FLAVORS) {
@@ -349,10 +351,14 @@ function formatAgentSkillsStatusText(data: SkillsStatusResult): string {
 function parseSkillsArgs(rest: string[]): {
   json: boolean;
   agent: "all" | AgentSkillFlavor;
+  target?: string;
+  global: boolean;
 } {
   let json = false;
   let agent: "all" | AgentSkillFlavor = "all";
   let sawAgent = false;
+  let target: string | undefined;
+  let global = false;
   for (let i = 0; i < rest.length; i++) {
     const arg = rest[i];
     if (arg === "--json") {
@@ -376,18 +382,45 @@ function parseSkillsArgs(rest: string[]): {
       i += 1;
       continue;
     }
+    if (arg === "--target") {
+      if (target !== undefined) {
+        throw new Error("duplicate --target");
+      }
+      const value = rest[i + 1];
+      if (value === undefined || value.startsWith("--")) {
+        throw new Error("usage: --target <project-dir>");
+      }
+      target = path.resolve(value);
+      i += 1;
+      continue;
+    }
+    if (arg === "--global") {
+      if (global) {
+        throw new Error("duplicate --global");
+      }
+      global = true;
+      continue;
+    }
     throw new Error(
-      "usage: pw skills link|unlink|status [--agent claude|codex|all] [--json]",
+      "usage: pw skills link|unlink|status [--agent claude|codex|all] [--target <dir> | --global] [--json]",
     );
   }
-  return { json, agent };
+  if (global && target !== undefined) {
+    throw new Error("choose either --target <dir> or --global");
+  }
+  return { json, agent, target, global };
 }
 
 function runAgentSkillsCli(
   subcommand: string | undefined,
   rest: string[],
 ): number {
-  let parsed: { json: boolean; agent: "all" | AgentSkillFlavor };
+  let parsed: {
+    json: boolean;
+    agent: "all" | AgentSkillFlavor;
+    target?: string;
+    global: boolean;
+  };
   try {
     parsed = parseSkillsArgs(rest);
   } catch (error) {
@@ -406,9 +439,13 @@ function runAgentSkillsCli(
     printJson({ status: "error", message });
     return 1;
   }
+  const target: SkillsInstallTarget = defaultSkillsInstallTarget(
+    parsed.target ?? root,
+    parsed.global,
+  );
   try {
     if (subcommand === "link") {
-      const result = linkAgentSkills(root, parsed.agent);
+      const result = linkAgentSkills(root, target, parsed.agent);
       if (parsed.json) {
         printJson(result);
       } else {
@@ -417,7 +454,7 @@ function runAgentSkillsCli(
       return 0;
     }
     if (subcommand === "unlink") {
-      const result = unlinkAgentSkills(root, parsed.agent);
+      const result = unlinkAgentSkills(root, target, parsed.agent);
       if (parsed.json) {
         printJson(result);
       } else {
@@ -426,7 +463,7 @@ function runAgentSkillsCli(
       return 0;
     }
     if (subcommand === "status") {
-      const result = statusAgentSkills(root, parsed.agent);
+      const result = statusAgentSkills(root, target, parsed.agent);
       if (parsed.json) {
         printJson(result);
       } else {
@@ -437,7 +474,7 @@ function runAgentSkillsCli(
     printJson({
       status: "error",
       message:
-        "usage: pw skills link|unlink|status [--agent claude|codex|all] [--json]",
+        "usage: pw skills link|unlink|status [--agent claude|codex|all] [--target <dir> | --global] [--json]",
     });
     return 1;
   } catch (error) {

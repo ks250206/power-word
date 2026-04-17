@@ -537,6 +537,7 @@ describe("pw cli", () => {
       capture.restore();
       expect(code).toBe(0);
       expect(capture.chunks.join("")).toContain("Linked agent skills");
+      expect(capture.chunks.join("")).toContain(`target: ${root}`);
     } finally {
       if (prevCodeRoot === undefined) {
         delete process.env.PW_CODE_ROOT;
@@ -598,12 +599,144 @@ describe("pw cli", () => {
       expect(code).toBe(0);
       const result = JSON.parse(capture.chunks.join("")) as {
         selected_agent: string;
+        target_mode: string;
+        target_root: string;
         entries: Array<{ flavor: string }>;
       };
       expect(result.selected_agent).toBe("claude");
+      expect(result.target_mode).toBe("project");
+      expect(result.target_root).toBe(root);
       expect(result.entries).toHaveLength(AGENT_SKILL_NAMES.length);
       expect(result.entries.every((entry) => entry.flavor === "claude")).toBe(
         true,
+      );
+    } finally {
+      if (prevCodeRoot === undefined) {
+        delete process.env.PW_CODE_ROOT;
+      } else {
+        process.env.PW_CODE_ROOT = prevCodeRoot;
+      }
+    }
+  });
+
+  it("pw skills link --target installs links into another project root", async () => {
+    const sourceRoot = mkdtempSync(path.join(tmpdir(), "pw-cli-skills-src-"));
+    const targetRoot = mkdtempSync(
+      path.join(tmpdir(), "pw-cli-skills-target-"),
+    );
+    writeMinimalRepoWithSkills(sourceRoot);
+    const prevCodeRoot = process.env.PW_CODE_ROOT;
+    process.env.PW_CODE_ROOT = sourceRoot;
+    try {
+      const capture = captureStdout();
+      const code = await runCli([
+        "skills",
+        "link",
+        "--agent",
+        "codex",
+        "--target",
+        targetRoot,
+      ]);
+      capture.restore();
+
+      expect(code).toBe(0);
+      const out = capture.chunks.join("");
+      expect(out).toContain(`target: ${targetRoot}`);
+      expect(
+        readFileSync(
+          path.join(
+            targetRoot,
+            ".agents",
+            "skills",
+            "pw-convert-source",
+            "SKILL.md",
+          ),
+          "utf8",
+        ),
+      ).toContain("# pw-convert-source");
+    } finally {
+      if (prevCodeRoot === undefined) {
+        delete process.env.PW_CODE_ROOT;
+      } else {
+        process.env.PW_CODE_ROOT = prevCodeRoot;
+      }
+    }
+  });
+
+  it("pw skills status --global uses home directories", async () => {
+    const sourceRoot = mkdtempSync(path.join(tmpdir(), "pw-cli-skills-src-"));
+    const fakeHome = mkdtempSync(path.join(tmpdir(), "pw-cli-skills-home-"));
+    writeMinimalRepoWithSkills(sourceRoot);
+    const prevCodeRoot = process.env.PW_CODE_ROOT;
+    const prevHome = process.env.HOME;
+    process.env.PW_CODE_ROOT = sourceRoot;
+    process.env.HOME = fakeHome;
+    try {
+      await runCli(["skills", "link", "--agent", "codex", "--global"]);
+      const capture = captureStdout();
+      const code = await runCli([
+        "skills",
+        "status",
+        "--agent",
+        "codex",
+        "--global",
+        "--json",
+      ]);
+      capture.restore();
+
+      expect(code).toBe(0);
+      const result = JSON.parse(capture.chunks.join("")) as {
+        target_mode: string;
+        target_root: string;
+        entries: Array<{ link_path: string; flavor: string; state: string }>;
+      };
+      expect(result.target_mode).toBe("global");
+      expect(result.target_root).toBe(fakeHome);
+      expect(result.entries).toHaveLength(AGENT_SKILL_NAMES.length);
+      expect(result.entries.every((entry) => entry.flavor === "codex")).toBe(
+        true,
+      );
+      expect(
+        result.entries.every((entry) =>
+          entry.link_path.startsWith(path.join(fakeHome, ".agents", "skills")),
+        ),
+      ).toBe(true);
+    } finally {
+      if (prevCodeRoot === undefined) {
+        delete process.env.PW_CODE_ROOT;
+      } else {
+        process.env.PW_CODE_ROOT = prevCodeRoot;
+      }
+      if (prevHome === undefined) {
+        delete process.env.HOME;
+      } else {
+        process.env.HOME = prevHome;
+      }
+    }
+  });
+
+  it("pw skills rejects using --target with --global together", async () => {
+    const sourceRoot = mkdtempSync(path.join(tmpdir(), "pw-cli-skills-src-"));
+    const targetRoot = mkdtempSync(
+      path.join(tmpdir(), "pw-cli-skills-target-"),
+    );
+    writeMinimalRepoWithSkills(sourceRoot);
+    const prevCodeRoot = process.env.PW_CODE_ROOT;
+    process.env.PW_CODE_ROOT = sourceRoot;
+    try {
+      const capture = captureStdout();
+      const code = await runCli([
+        "skills",
+        "link",
+        "--target",
+        targetRoot,
+        "--global",
+      ]);
+      capture.restore();
+
+      expect(code).toBe(1);
+      expect(JSON.parse(capture.chunks.join("")).message).toContain(
+        "choose either --target <dir> or --global",
       );
     } finally {
       if (prevCodeRoot === undefined) {
