@@ -4,6 +4,10 @@
 
 サブコマンドの**入出力フィールド・JSON 形・エラー意味**の契約は **[functional-design.md](functional-design.md)** の「CLI 入出力契約」を正とする。本書は一覧と用途の整理にとどめる。
 
+## `pw --help`
+
+冒頭は**英語**で、ツールの目的・`--json`・`pw skills`・契約参照先を短く示す（エージェントがコンテキストを掴みやすいようにする。実装は `apps/cli/src/cli.ts` の `printUsage()`）。
+
 ## コマンド一覧
 
 | 領域 | コマンド | 備考 |

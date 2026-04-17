@@ -64,6 +64,7 @@ describe("pw cli", () => {
 
     expect(code).toBe(0);
     const out = capture.chunks.join("");
+    expect(out).toContain("Structured term dictionary");
     expect(out).toContain("pw convert");
     expect(out).toContain("pw search keyword");
     expect(out).toContain("pw stats");

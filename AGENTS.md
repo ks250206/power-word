@@ -81,3 +81,4 @@ pnpm exec -- pw search keyword "<query>"
 | 24 | `pw-bin-source-entrypoint` | completed | `pnpm exec -- pw` の stale dist 依存を解消し、bin 経由でも最新の skill 名が使われるようにする |
 | 25 | `readme-global-usage-and-requirements` | completed | README を requirements 明記と別ディレクトリ利用前提の入口に整理し、コマンド説明を AI 向けに圧縮する |
 | 26 | `skills-target-and-global-link` | completed | `pw skills` で他プロジェクト指定とホーム配下への global 登録を扱えるようにする |
+| 27 | `pw-help-agent-intro` | completed | `pw --help` 冒頭に英語でツール概要とエージェント向け要点を追記し cli-spec を同期する |

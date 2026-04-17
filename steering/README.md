@@ -32,3 +32,4 @@
 | 24 | `pw-bin-source-entrypoint` | completed | [steering/iterations/it-24-pw-bin-source-entrypoint](iterations/it-24-pw-bin-source-entrypoint) |
 | 25 | `readme-global-usage-and-requirements` | completed | [steering/iterations/it-25-readme-global-usage-and-requirements](iterations/it-25-readme-global-usage-and-requirements) |
 | 26 | `skills-target-and-global-link` | completed | [steering/iterations/it-26-skills-target-and-global-link](iterations/it-26-skills-target-and-global-link) |
+| 27 | `pw-help-agent-intro` | completed | [steering/iterations/it-27-pw-help-agent-intro](iterations/it-27-pw-help-agent-intro) |

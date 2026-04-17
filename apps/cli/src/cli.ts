@@ -217,6 +217,13 @@ function printUsage(): void {
     [
       "pw — power-word CLI",
       "",
+      "What: Structured term dictionary — convert sources, register entries with",
+      "  embeddings, search (keyword / vector / hybrid / similar). Data lives in",
+      "  SQLite under PW_ROOT. Prefer `--json` for machine-readable stdout.",
+      "Agents: canonical register/search tool; `pw skills` symlink-bundles",
+      "  SKILL.md workflows for Codex / Claude Code (optional).",
+      "Contracts: docs/functional-design.md",
+      "",
       "Document / ingest:",
       "  pw convert <file>",
       "",
@@ -250,7 +257,6 @@ function printUsage(): void {
       "  pw db stats",
       "",
       "Options: many commands accept --json for machine-readable output.",
-      "See docs/functional-design.md for contracts.",
     ].join("\n") + "\n",
   );
 }
