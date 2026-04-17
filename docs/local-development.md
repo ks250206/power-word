@@ -24,6 +24,8 @@
 
    `uv sync` で Python に **`markitdown[pdf]`**（[py/pyproject.toml](../py/pyproject.toml)）が入り、PDF を `convert` する際に利用される。
 
+   リポジトリ外から `pw` を使いたい場合は、ビルド後に `apps/cli` で `pnpm link --global` を実行する。解除は同じ場所で `pnpm unlink --global`。
+
 2. **試用用のソースファイルを用意**（例: `~/tmp/sample.txt` に数行のテキスト。PDF も可だが、**実申請書をリポジトリにコミットしないこと**）。
 
 3. **変換**（stdout に JSON。`source_document_id` と `converted_text_path` を控える）

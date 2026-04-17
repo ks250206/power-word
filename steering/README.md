@@ -25,3 +25,4 @@
 | 17 | `readme-user-journey` | completed | [steering/iterations/it-17-readme-user-journey](iterations/it-17-readme-user-journey) |
 | 18 | `skills-agent-selector` | completed | [steering/iterations/it-18-skills-agent-selector](iterations/it-18-skills-agent-selector) |
 | 19 | `db-init-command` | completed | [steering/iterations/it-19-db-init-command](iterations/it-19-db-init-command) |
+| 20 | `readme-global-linking` | completed | [steering/iterations/it-20-readme-global-linking](iterations/it-20-readme-global-linking) |

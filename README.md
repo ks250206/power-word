@@ -33,6 +33,29 @@ pnpm exec -- pw search keyword "波及"
 * CLI 契約の一覧: [docs/cli-spec.md](docs/cli-spec.md)
 * エージェント入口: [AGENTS.md](AGENTS.md)
 
+### 4. 別ディレクトリから `pw` を使う
+
+`git clone` 後に global link を張っておくと、リポジトリの外からでも `pw` を呼べます。
+
+```bash
+# リポジトリを取得して依存を入れる
+git clone <このリポジトリの URL>
+cd power-word
+pnpm install
+cd py && uv sync && cd ..
+pnpm build
+
+# CLI をグローバルリンクして pw を PATH に載せる
+cd apps/cli
+pnpm link --global
+
+# 別ディレクトリから呼べることを確認する
+cd /tmp
+pw --help
+```
+
+解除するときは `apps/cli` ディレクトリで `pnpm unlink --global` を使います。
+
 ## 使い方の要点
 
 ### まず押さえること
@@ -57,43 +80,74 @@ pnpm exec -- pw search keyword "波及"
 ### 文書変換
 
 ```bash
+# 文書を AI 可読テキストへ変換する
 pnpm exec -- pw convert <file>
 ```
 
 ### 登録と埋め込み
 
 ```bash
+# 1 件のエントリを登録する
 pnpm exec -- pw register --input <json>
+
+# 複数エントリをまとめて登録する
 pnpm exec -- pw register-batch --input <json>
+
+# 1 件だけ埋め込みを再生成する
 pnpm exec -- pw embed --entry-id <id>
+
+# 未埋め込みの全件を埋め込む
 pnpm exec -- pw embed-all
 ```
 
 ### 検索
 
 ```bash
+# 字面で検索する
 pnpm exec -- pw search keyword "<query>"
+
+# ベクトル近傍で検索する
 pnpm exec -- pw search vector "<query>"
+
+# keyword と vector を統合して検索する
 pnpm exec -- pw search hybrid "<query>"
+
+# 拡張クエリとリランク付きで検索する
 pnpm exec -- pw search hybrid-rerank "<query>"
 ```
 
 ### 参照と統計
 
 ```bash
+# 1 件の登録内容を全文表示する
 pnpm exec -- pw show <entry-id>
+
+# 近いエントリを探す
 pnpm exec -- pw similar <entry-id>
+
+# カテゴリ別件数を見る
 pnpm exec -- pw stats
+
+# DB を空に再初期化する
 pnpm exec -- pw db init --force
+
+# DB の基本整合性を確認する
 pnpm exec -- pw db doctor
+
+# DB の件数を確認する
 pnpm exec -- pw db stats
 ```
 
 ### skills 補助
 
 ```bash
+# 指定 agent 向けに skills のリンクを張る
 pnpm exec -- pw skills link --agent <claude|codex|all>
+
+# 指定 agent 向けの skills リンクを外す
 pnpm exec -- pw skills unlink --agent <claude|codex|all>
+
+# 指定 agent 向けの skills リンク状態を見る
 pnpm exec -- pw skills status --agent <claude|codex|all>
 ```
 
