@@ -15,7 +15,7 @@
 | 埋め込み | `pw embed-all` | 同上 |
 | 検索 | `pw search keyword "<query>"` | `[--json] [--limit <n>]`（1–500。省略時は全件） |
 | 検索 | `pw search vector "<query>"` | `[--json] [--limit <n>]`。`--json` は `{ results, vector_index_size }`（keyword とは形が異なる） |
-| 検索 | `pw search hybrid "<query>"` | `[--json] [--limit <n>]` |
+| 検索 | `pw search hybrid "<query>"` | `[--json] [--limit <n>]`。`score` は脚ごと正規化後の 0.5/0.5 重み付き和（[functional-design.md](functional-design.md)） |
 | 検索 | `pw search hybrid-rerank "<query>"` | `[--json] [--no-expand] [--limit <n>]` |
 | 参照 | `pw show <entry-id>` | `[--json]`（1 エントリの全文。詳細は functional-design） |
 | 参照 | `pw similar <entry-id>` | `[--json] [--limit <n>]`（省略時は既定 10 件） |

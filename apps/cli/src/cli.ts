@@ -135,29 +135,46 @@ function renderSearchRows(rows: ReturnType<typeof keywordSearch>): string {
     .join("\n\n");
 }
 
+/** Equal weights after per-leg max normalization (see docs/functional-design.md). */
+export const HYBRID_WEIGHT_KEYWORD = 0.5;
+export const HYBRID_WEIGHT_VECTOR = 0.5;
+
+function maxKeywordOrVectorScoreOrOne(rows: SearchRow[]): number {
+  if (rows.length === 0) {
+    return 1;
+  }
+  const m = Math.max(...rows.map((r) => r.score));
+  return m > 0 ? m : 1;
+}
+
+/**
+ * Merges keyword and vector search rows by `entry_id`.
+ * Raw scores use incompatible scales; normalize each leg by its max then combine with fixed weights.
+ */
 export function mergeHybrid(
   keywordRows: SearchRow[],
   vectorRows: SearchRow[],
 ): SearchRow[] {
-  const merged = new Map<string, SearchRow>();
+  const kMax = maxKeywordOrVectorScoreOrOne(keywordRows);
+  const vMax = maxKeywordOrVectorScoreOrOne(vectorRows);
 
-  for (const row of keywordRows) {
-    merged.set(row.entry_id, row);
+  const kwById = new Map(keywordRows.map((r) => [r.entry_id, r]));
+  const vecById = new Map(vectorRows.map((r) => [r.entry_id, r]));
+  const ids = new Set<string>([...kwById.keys(), ...vecById.keys()]);
+
+  const merged: SearchRow[] = [];
+  for (const id of ids) {
+    const kw = kwById.get(id);
+    const vec = vecById.get(id);
+    const base = kw ?? vec!;
+    const kwNorm = (kw?.score ?? 0) / kMax;
+    const vecNorm = (vec?.score ?? 0) / vMax;
+    const score =
+      HYBRID_WEIGHT_KEYWORD * kwNorm + HYBRID_WEIGHT_VECTOR * vecNorm;
+    merged.push({ ...base, score });
   }
 
-  for (const row of vectorRows) {
-    const existing = merged.get(row.entry_id);
-    if (!existing) {
-      merged.set(row.entry_id, row);
-      continue;
-    }
-    merged.set(row.entry_id, {
-      ...existing,
-      score: existing.score + row.score,
-    });
-  }
-
-  return [...merged.values()].sort(
+  return merged.sort(
     (a, b) => b.score - a.score || a.term.localeCompare(b.term),
   );
 }

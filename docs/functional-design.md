@@ -137,8 +137,15 @@
 * `keyword`: 通常 index ベースで `search_text` と主要列を検索する（語句の**文字列としての一致・部分一致**に近いスコアリング）。例: クエリ「電池」は、用語が「次世代蓄電池」でも `search_text` 等に「電池」が含まれればヒットしうる。
 * `vector`: クエリを埋め込み化し、sqlite-vss の**意味的な近傍**（ベクトル距離）だけを返す。各エントリは **ベクトルが vss に載ったものだけ**が対象（通常は `register` / `register-batch` 直後の自動埋め込み、または手動の `embed` / `embed-all`）。未埋め込みのエントリはインデックスに無いためヒットしない。vss にベクトルが **1 件も無い**場合は **0 件**を返し、エラーにしない（CLI は空インデックスである旨をテキスト出力で示す）。
 * **keyword と vector の結果が一致しないこと**は普通にある。前者は字面、後者は埋め込み済みかつ意味的近さなので、「keyword では出るのに vector では出ない」の典型は **埋め込みがまだ無い（旧データ・登録失敗後など）**か、意味的に近傍に入らない場合である。
-* `hybrid`: keyword と vector の候補を統合し、単純な統合スコアで再整列する。
-* `hybrid-rerank`: keyword と vector の候補を `hybrid` と同様に統合したうえで、`search_text` を文書とし Qwen3-Reranker（GGUF）で再順位付けする。ベクトル検索脚は既定でクエリ拡張モデル（`qmd-query-expansion-1.7B` の GGUF）から得た `vec:` 行を用いる。`--no-expand` で拡張をスキップし、元クエリと同じ脚にする。
+* `hybrid`: keyword と vector の候補を **entry_id で統合**し、**脚ごとにスコアを正規化したうえで重み付き和**として並べ替える（キーワード脚・ベクトル脚の生スケールが異なるため、生の足し算はしない）。
+* `hybrid-rerank`: keyword と vector の候補を **`hybrid` と同じ統合（正規化＋重み付き和）**でマージしたうえで、`search_text` を文書とし Qwen3-Reranker（GGUF）で再順位付けする。ベクトル検索脚は既定でクエリ拡張モデル（`qmd-query-expansion-1.7B` の GGUF）から得た `vec:` 行を用いる。`--no-expand` で拡張をスキップし、元クエリと同じ脚にする。
+
+### `hybrid` / `hybrid-rerank`（リランク前）の統合スコア
+
+* キーワード脚の結果集合について `K_max = max(各 score)`、ベクトル脚について `V_max = max(各 score)` とする。該当脚に行が無い、または最大が 0 のときは除算を避けるため **`K_max` または `V_max` を 1 とみなす**。
+* 各エントリについて `kw_norm = (キーワード脚の score または 0) / K_max`、`vec_norm = (ベクトル脚の score または 0) / V_max`。
+* **最終 `score`（リランク前）**は `0.5 * kw_norm + 0.5 * vec_norm`（キーワードとベクトルを**等重み**。CLI フラグでの変更は現状なし）。
+* 同一 `entry_id` に両脚があるときは表示用行はキーワード脚の `term` 等を優先する（従来どおり）。
 
 ### 検索の件数 `--limit <n>`
 
@@ -234,5 +241,5 @@
 以下は本書では枠組みのみを定め、厳密スキーマは別途詰める。
 
 * review 表示フォーマット
-* keyword search の score 算出詳細
-* hybrid-rerank 時のスコアとベクトル脚の詳細チューニング
+* keyword search の score 算出詳細（重み付き CASE の内訳）
+* hybrid-rerank **後**の reranker スカラーとベクトル脚の詳細チューニング（リランク前の hybrid 統合スコアは上記「統合スコア」で定義済み）

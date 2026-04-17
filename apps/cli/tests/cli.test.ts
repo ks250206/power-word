@@ -300,7 +300,7 @@ describe("pw cli", () => {
     expect(limitedRows).toHaveLength(1);
   });
 
-  it("merges hybrid results by entry id", () => {
+  it("merges hybrid results by entry id with normalized weighted scores", () => {
     const merged = mergeHybrid(
       [
         {
@@ -334,7 +334,53 @@ describe("pw cli", () => {
 
     expect(merged).toHaveLength(2);
     expect(merged[0].entry_id).toBe("a");
-    expect(merged[0].score).toBe(100.75);
+    // kMax=100, vMax=0.75 → a: 0.5*1 + 0.5*1 = 1; b: 0 + 0.5*(0.5/0.75)
+    expect(merged[0].score).toBe(1);
     expect(merged[1].entry_id).toBe("b");
+    expect(merged[1].score).toBeCloseTo(1 / 3, 6);
+  });
+
+  it("hybrid merge lets a strong vector leg outrank weak keyword when normalized", () => {
+    const merged = mergeHybrid(
+      [
+        {
+          entry_id: "a",
+          term: "A",
+          category: "impact",
+          meaning_summary: "kw-a",
+          example: "ex",
+          score: 200,
+        },
+        {
+          entry_id: "b",
+          term: "B",
+          category: "novelty",
+          meaning_summary: "kw-b",
+          example: "ex",
+          score: 5,
+        },
+      ],
+      [
+        {
+          entry_id: "a",
+          term: "A",
+          category: "impact",
+          meaning_summary: "vec-a",
+          example: "ex",
+          score: 0.01,
+        },
+        {
+          entry_id: "b",
+          term: "B",
+          category: "novelty",
+          meaning_summary: "vec-b",
+          example: "ex",
+          score: 0.99,
+        },
+      ],
+    );
+
+    expect(merged[0].entry_id).toBe("b");
+    expect(merged[1].entry_id).toBe("a");
   });
 });
