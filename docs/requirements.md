@@ -584,8 +584,8 @@ HITL 用に候補一覧を提示し、承認可否を整理する。
 
 以下を用意する。
 
-* `AGENTS.md`
-* `CLAUDE.md`
+* `AGENTS.md`（エージェント向けルール・イテレーション・プロジェクト要約の正）
+* `CLAUDE.md`（`AGENTS.md` へのリンクのみ。Claude Code 等の探索用）
 * `skills/codex/...`
 * `skills/claude-code/...`
 

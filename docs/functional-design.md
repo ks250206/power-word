@@ -63,6 +63,7 @@
 * `similar`
 * `db doctor`
 * `db stats`
+* `skills link` / `skills unlink` / `skills status`（エージェント用 skill のシンボリックリンク。DB を使わない）
 
 ## 辞書エントリ要件
 
@@ -246,6 +247,14 @@
 * 指定 ID の辞書エントリを **1 件**返す（検索結果のサマリではなく、登録内容の参照用）。
 * 既定は人間向けテキスト。`term` / `category` / `normalized_term` / `meaning_summary` / `meaning_detailed` / 例文一覧（`example_index`・`context_type`・`sentence`）を含む。
 * `--json` 時はオブジェクト 1 件を標準出力する。フィールド名は `entry_id`・`term`・`normalized_term`・`category`・`meaning_summary`・`meaning_detailed`・`examples`（配列）。`source_document_id` や `status` など DB 上のメタ列は含めない（v1 契約）。
+
+### `pw skills link` / `pw skills unlink` / `pw skills status [--json]`
+
+* **SQLite や `PW_ROOT` のデータベースには触れない**。リポジトリルート（`py/src/power_word_backend.py` から辿れるディレクトリ）を基準に、[skills-spec.md](skills-spec.md) の必須 5 skill について、**`skills/claude-code/<name>` → `.claude/skills/<name>`** および **`skills/codex/<name>` → `.agents/skills/<name>`** へ **ディレクトリのシンボリックリンク**を作成・削除する。
+* `link` は各ソース側に `SKILL.md` があることを前提とする。既存がシンボリックリンクなら上書き、**実ディレクトリや通常ファイルがあればエラー**とする。
+* `status` は各リンクの状態（`symlink_ok` / `missing` / `not_symlink` 等）を返す。`--json` 時はオブジェクト（`entries` 配列など）。既定は人間向けテキスト。
+* テストや上級者向けに、リポジトリルートだけ **`PW_CODE_ROOT` 環境変数**で上書きできる（そのパスに `py/src/power_word_backend.py` が必要）。
+* Windows 等でシンボリックリンクが制限される場合は OS / 権限のドキュメントを参照し、手動コピーや開発者モードでの有効化を検討する。
 
 ### `pw embed --entry-id <id>` / `pw embed-all`
 

@@ -23,6 +23,26 @@ export function codeRoot(): string {
   );
 }
 
+/**
+ * Repo root for `pw skills` (symlinks under `.claude/skills` / `.agents/skills`).
+ * If `PW_CODE_ROOT` is set, it must contain `py/src/power_word_backend.py`
+ * (used by tests and advanced setups).
+ */
+export function codeRootForAgentSkills(): string {
+  const raw = process.env.PW_CODE_ROOT;
+  if (raw !== undefined && raw.trim() !== "") {
+    const resolved = path.resolve(raw);
+    const marker = path.join(resolved, "py", "src", "power_word_backend.py");
+    if (!existsSync(marker)) {
+      throw new Error(
+        `PW_CODE_ROOT must contain py/src/power_word_backend.py: ${resolved}`,
+      );
+    }
+    return resolved;
+  }
+  return codeRoot();
+}
+
 export function runtimeRoot(): string {
   return process.env.PW_ROOT ?? codeRoot();
 }

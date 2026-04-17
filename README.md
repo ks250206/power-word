@@ -203,6 +203,51 @@ pnpm exec -- pw search hybrid "問い合わせ文"
 
 文書から**複数候補を出し**、一覧を人間が見てから登録する流れは、[skills-spec.md](docs/skills-spec.md) の **`extract-powerwords` → `review-candidates` → `register-approved`** で表現されています。人手で JSON を書く代わりにエージェントと skills を使う場合は **`skills/codex/*/SKILL.md`** を参照してください。**自分だけで `pw` を叩く場合も、登録前に内容を確認する（HITL）ことは同じです。**
 
+パイプラインの詳細とディレクトリ対応は [skills/README.md](skills/README.md) を参照。
+
+## Skills の登録（Codex / Claude Code）
+
+本リポジトリでは手順の**本文**を `skills/codex/<skill-name>/SKILL.md` に置き、Claude 向けの短い参照を `skills/claude-code/<skill-name>/SKILL.md` に置いています（[docs/skills-spec.md](docs/skills-spec.md)）。エージェント製品側は、次のような**別パス**に skills を探しにいくため、使うツールに合わせて **シンボリックリンクまたはコピー**で接続してください（製品アップデートで探索パスが変わる場合があるため、**最新は各公式ドキュメント**を確認してください）。
+
+| ツール | 公式ドキュメント（参考） | 配置の例 |
+| --- | --- | --- |
+| **Claude Code** | [Extend Claude with skills](https://code.claude.com/docs/en/skills) | プロジェクト: **`.claude/skills/<skill-name>/SKILL.md`**（リポジトリにコミットしてチーム共有可）。ユーザー全体: `~/.claude/skills/<skill-name>/`。 |
+| **Codex** | [Agent Skills（Codex）](https://developers.openai.com/codex/skills) | リポジトリ: **`.agents/skills`** など（カレントからルートへ遡って探索）。ユーザー: `~/.codex/skills` や `~/.agents/skills` 等。GitHub から取り込む場合は `$skill-installer` や公式のインストーラを利用。 |
+
+**推奨**: リポジトリルートで `pw` が使えるなら、必須 5 skill 分のシンボリックリンクを一括で張るには次を使います（`pw skills status` で状態確認、`pw skills unlink` で削除）。
+
+```bash
+pw skills link
+```
+
+手動で張る場合の例（リポジトリルートで、必須 5 skill それぞれについて繰り返す）:
+
+```bash
+mkdir -p .claude/skills
+ln -s ../../skills/claude-code/convert-source .claude/skills/convert-source
+# 同様に extract-powerwords / review-candidates / register-approved / search-powerwords
+mkdir -p .agents/skills
+ln -s ../../skills/codex/convert-source .agents/skills/convert-source
+# 同様に残り 4 つ
+```
+
+シンボリックリンクの扱いは OS・Git・チーム方針で異なるため、**コピーで置く**運用でも構いません。エージェント向けの入口はルートの [AGENTS.md](AGENTS.md)（[CLAUDE.md](CLAUDE.md) は同じ内容へのリンクのみ）です。
+
+## `pw` をグローバルに使う
+
+[`@power-word/cli`](apps/cli/package.json) は **private パッケージ**のため、`npm install -g @power-word/cli` のような **npm レジストリ経由のグローバルインストールは行えません**。グローバルに `pw` を PATH に載せるには、ビルド後に **リンク**します。
+
+```bash
+pnpm build
+cd apps/cli && pnpm link --global
+# または: npm link（同ディレクトリで）
+which pw
+```
+
+アンリンクするときは `pnpm unlink --global`（または npm の同等コマンド）を参照してください。
+
+**グローバルにしない場合**は、リポジトリルートで **`pnpm exec -- pw …`** を使う方法が手軽です（[Quick Start](#quick-start)）。データの置き場・`PW_ROOT`・Python backend は [docs/local-development.md](docs/local-development.md) を参照。
+
 ## Docs（まず読む）
 
 | 種別 | 参照 |

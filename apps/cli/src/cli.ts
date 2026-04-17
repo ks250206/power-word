@@ -10,7 +10,15 @@ import {
   registerEntry,
   statsByCategory,
 } from "./db.js";
-import { dbPath, runtimeRoot } from "./paths.js";
+import { codeRootForAgentSkills, dbPath, runtimeRoot } from "./paths.js";
+import {
+  linkAgentSkills,
+  statusAgentSkills,
+  unlinkAgentSkills,
+  type SkillsLinkResult,
+  type SkillsStatusResult,
+  type SkillsUnlinkResult,
+} from "./agentSkills.js";
 import { readJsonFile, printJson } from "./io.js";
 import {
   runPythonBackendJson,
@@ -215,6 +223,11 @@ function printUsage(): void {
       "Statistics:",
       "  pw stats [--json]",
       "",
+      "Agent skills (Codex / Claude Code):",
+      "  pw skills link",
+      "  pw skills unlink",
+      "  pw skills status [--json]",
+      "",
       "Database:",
       "  pw db doctor",
       "  pw db stats",
@@ -223,6 +236,133 @@ function printUsage(): void {
       "See docs/functional-design.md for contracts.",
     ].join("\n") + "\n",
   );
+}
+
+function formatAgentSkillsLinkText(data: SkillsLinkResult): string {
+  const lines: string[] = [
+    `Linked agent skills (repo: ${data.repo_root})`,
+    "",
+    "Claude Code (.claude/skills):",
+  ];
+  for (const row of data.claude) {
+    lines.push(`  ${row.name}  →  ${row.target_relative}`);
+  }
+  lines.push("", "Codex (.agents/skills):");
+  for (const row of data.codex) {
+    lines.push(`  ${row.name}  →  ${row.target_relative}`);
+  }
+  return `${lines.join("\n")}\n`;
+}
+
+function formatAgentSkillsUnlinkText(data: SkillsUnlinkResult): string {
+  const lines: string[] = [
+    `Removed agent skill symlinks (repo: ${data.repo_root})`,
+    "",
+  ];
+  if (data.removed.length === 0) {
+    lines.push("(none removed)");
+  } else {
+    for (const p of data.removed) {
+      lines.push(`  ${p}`);
+    }
+  }
+  lines.push("");
+  if (data.skipped_missing.length > 0) {
+    lines.push(
+      `Already missing (${String(data.skipped_missing.length)} path(s)) — skipped.`,
+    );
+  } else {
+    lines.push("No missing paths (all 10 expected links existed).");
+  }
+  return `${lines.join("\n")}\n`;
+}
+
+const SKILL_STATE_LABEL: Record<
+  SkillsStatusResult["entries"][number]["state"],
+  string
+> = {
+  symlink_ok: "OK",
+  missing: "missing",
+  not_symlink: "not a symlink",
+  broken_symlink: "broken symlink",
+  unexpected_symlink_target: "unexpected target",
+};
+
+function formatAgentSkillsStatusText(data: SkillsStatusResult): string {
+  const lines: string[] = [
+    `Agent skill symlinks (repo: ${data.repo_root})`,
+    "",
+    "Claude Code (.claude/skills):",
+  ];
+  for (const e of data.entries.filter((x) => x.flavor === "claude")) {
+    lines.push(`  ${e.name.padEnd(24)}  ${SKILL_STATE_LABEL[e.state]}`);
+  }
+  lines.push("", "Codex (.agents/skills):");
+  for (const e of data.entries.filter((x) => x.flavor === "codex")) {
+    lines.push(`  ${e.name.padEnd(24)}  ${SKILL_STATE_LABEL[e.state]}`);
+  }
+  return `${lines.join("\n")}\n`;
+}
+
+function runAgentSkillsCli(
+  subcommand: string | undefined,
+  rest: string[],
+): number {
+  const json = rest.includes("--json");
+  const extra = rest.filter((a) => a !== "--json");
+  if (extra.length > 0) {
+    printJson({
+      status: "error",
+      message: "usage: pw skills link|unlink|status [--json]",
+    });
+    return 1;
+  }
+  let root: string;
+  try {
+    root = codeRootForAgentSkills();
+  } catch (e) {
+    const message = e instanceof Error ? e.message : String(e);
+    printJson({ status: "error", message });
+    return 1;
+  }
+  try {
+    if (subcommand === "link") {
+      const result = linkAgentSkills(root);
+      if (json) {
+        printJson(result);
+      } else {
+        process.stdout.write(formatAgentSkillsLinkText(result));
+      }
+      return 0;
+    }
+    if (subcommand === "unlink") {
+      const result = unlinkAgentSkills(root);
+      if (json) {
+        printJson(result);
+      } else {
+        process.stdout.write(formatAgentSkillsUnlinkText(result));
+      }
+      return 0;
+    }
+    if (subcommand === "status") {
+      const result = statusAgentSkills(root);
+      if (json) {
+        printJson(result);
+      } else {
+        process.stdout.write(formatAgentSkillsStatusText(result));
+      }
+      return 0;
+    }
+    printJson({
+      status: "error",
+      message: "usage: pw skills link|unlink|status [--json]",
+    });
+    return 1;
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    printJson({ status: "error", message });
+    return 1;
+  }
 }
 
 export async function runCli(argv: string[]): Promise<number> {
@@ -239,6 +379,10 @@ export async function runCli(argv: string[]): Promise<number> {
   }
 
   const [command, subcommand, ...rest] = args;
+  if (command === "skills") {
+    return runAgentSkillsCli(subcommand, rest);
+  }
+
   let database: DatabaseSync | null = openDatabase();
 
   try {

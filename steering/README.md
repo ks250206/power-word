@@ -21,3 +21,4 @@
 | 13 | `search-limit-and-show-docs` | completed | [steering/iterations/it-13-search-limit-and-show-docs](iterations/it-13-search-limit-and-show-docs) |
 | 14 | `auto-embed-on-register` | completed | [steering/iterations/it-14-auto-embed-on-register](iterations/it-14-auto-embed-on-register) |
 | 15 | `hybrid-score-normalization` | completed | [steering/iterations/it-15-hybrid-score-normalization](iterations/it-15-hybrid-score-normalization) |
+| 16 | `pw-skills-and-agents-docs` | completed | [steering/iterations/it-16-pw-skills-and-agents-docs](iterations/it-16-pw-skills-and-agents-docs) |

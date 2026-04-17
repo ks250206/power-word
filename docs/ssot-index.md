@@ -22,7 +22,7 @@
 
 ## AI / エージェント向けの入口
 
-* リポジトリルートの [AGENTS.md](../AGENTS.md)、[CLAUDE.md](../CLAUDE.md)
+* リポジトリルートの [AGENTS.md](../AGENTS.md)（[CLAUDE.md](../CLAUDE.md) は同ファイルへの入口）
 * skills 手順: [skills-spec.md](skills-spec.md) と `skills/codex/*/SKILL.md`
 
 ## イテレーション記録

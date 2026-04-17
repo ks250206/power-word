@@ -2,7 +2,24 @@ import { mkdtempSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { beforeEach, describe, expect, it } from "vitest";
+import { AGENT_SKILL_NAMES } from "../src/agentSkills.js";
 import { extractLimit, mergeHybrid, runCli } from "../src/cli.js";
+
+function writeMinimalRepoWithSkills(root: string): void {
+  mkdirSync(path.join(root, "py", "src"), { recursive: true });
+  writeFileSync(
+    path.join(root, "py", "src", "power_word_backend.py"),
+    "# test stub\n",
+  );
+  for (const name of AGENT_SKILL_NAMES) {
+    const claudeDir = path.join(root, "skills", "claude-code", name);
+    const codexDir = path.join(root, "skills", "codex", name);
+    mkdirSync(claudeDir, { recursive: true });
+    mkdirSync(codexDir, { recursive: true });
+    writeFileSync(path.join(claudeDir, "SKILL.md"), `# ${name}\n`);
+    writeFileSync(path.join(codexDir, "SKILL.md"), `# ${name}\n`);
+  }
+}
 
 function captureStdout(): { chunks: string[]; restore: () => void } {
   const chunks: string[] = [];
@@ -37,6 +54,7 @@ describe("pw cli", () => {
     expect(out).toContain("pw convert");
     expect(out).toContain("pw search keyword");
     expect(out).toContain("pw stats");
+    expect(out).toContain("pw skills link");
   });
 
   it("prints usage when argv contains pnpm-style separator before --help", async () => {
@@ -382,5 +400,25 @@ describe("pw cli", () => {
 
     expect(merged[0].entry_id).toBe("b");
     expect(merged[1].entry_id).toBe("a");
+  });
+
+  it("pw skills link uses PW_CODE_ROOT and does not require a database", async () => {
+    const root = mkdtempSync(path.join(tmpdir(), "pw-cli-skills-"));
+    writeMinimalRepoWithSkills(root);
+    const prevCodeRoot = process.env.PW_CODE_ROOT;
+    process.env.PW_CODE_ROOT = root;
+    try {
+      const capture = captureStdout();
+      const code = await runCli(["skills", "link"]);
+      capture.restore();
+      expect(code).toBe(0);
+      expect(capture.chunks.join("")).toContain("Linked agent skills");
+    } finally {
+      if (prevCodeRoot === undefined) {
+        delete process.env.PW_CODE_ROOT;
+      } else {
+        process.env.PW_CODE_ROOT = prevCodeRoot;
+      }
+    }
   });
 });

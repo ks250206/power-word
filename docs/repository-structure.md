@@ -52,8 +52,8 @@ project-root/
   data/
     app.db
     models/
-  AGENTS.md
-  CLAUDE.md
+  AGENTS.md          # エージェント向け SSOT（必須ルール・要約）
+  CLAUDE.md          # AGENTS.md への入口（重複本文なし）
   README.md
   package.json
   pnpm-workspace.yaml
