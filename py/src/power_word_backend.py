@@ -47,6 +47,11 @@ _rerank_model: Llama | None = None
 _expansion_model: Llama | None = None
 
 
+def _log_progress(message: str) -> None:
+    """Progress for long GGUF download/load; stderr only so stdout stays JSON."""
+    print(f"[pw-py] {message}", file=sys.stderr, flush=True)
+
+
 @dataclass(frozen=True)
 class SourceDocument:
     source_document_id: str
@@ -169,13 +174,19 @@ def model_path() -> str:
 def embedding_model() -> Llama:
     global _embedding_model
     if _embedding_model is None:
+        _log_progress(
+            "Embedding: resolving GGUF (first run may download from Hugging Face)…"
+        )
+        resolved = model_path()
+        _log_progress("Embedding: loading GGUF into memory (llama.cpp)…")
         _embedding_model = Llama(
-            model_path=model_path(),
+            model_path=resolved,
             embedding=True,
             pooling_type=llama_cpp.LLAMA_POOLING_TYPE_LAST,
             n_ctx=32768,
             verbose=False,
         )
+        _log_progress("Embedding: model ready.")
     return _embedding_model
 
 
@@ -198,24 +209,36 @@ def query_expansion_model_path() -> str:
 def rerank_model() -> Llama:
     global _rerank_model
     if _rerank_model is None:
+        _log_progress(
+            "Rerank: resolving GGUF (first run may download from Hugging Face)…"
+        )
+        resolved = rerank_model_path()
+        _log_progress("Rerank: loading GGUF into memory (llama.cpp)…")
         _rerank_model = Llama(
-            model_path=rerank_model_path(),
+            model_path=resolved,
             embedding=True,
             pooling_type=llama_cpp.LLAMA_POOLING_TYPE_RANK,
             n_ctx=8192,
             verbose=False,
         )
+        _log_progress("Rerank: model ready.")
     return _rerank_model
 
 
 def expansion_model() -> Llama:
     global _expansion_model
     if _expansion_model is None:
+        _log_progress(
+            "Query expansion: resolving GGUF (first run may download from Hugging Face)…"
+        )
+        resolved = query_expansion_model_path()
+        _log_progress("Query expansion: loading GGUF into memory (llama.cpp)…")
         _expansion_model = Llama(
-            model_path=query_expansion_model_path(),
+            model_path=resolved,
             n_ctx=8192,
             verbose=False,
         )
+        _log_progress("Query expansion: model ready.")
     return _expansion_model
 
 
