@@ -11,12 +11,12 @@
 
 ### 標準フロー
 
-1. `convert-source`: `pw convert` でソースを AI 可読テキストへ。
-2. `extract-powerwords`: 変換テキストから**複数候補の軽量リスト**を出す（CLI 外）。**いきなりフル JSON にしない。**
+1. `pw-convert-source`: `pw convert` でソースを AI 可読テキストへ。
+2. `pw-extract-powerwords`: 変換テキストから**複数候補の軽量リスト**を出す（CLI 外）。**いきなりフル JSON にしない。**
 3. **HITL（第 1）**: ユーザーに「候補の値がある。どれを詳細化して登録に進めるか」を確認し、返答を待つ。
-4. `review-candidates`: 指示に従い**登録用 JSON を組み立て**、**HITL（第 2）**で「この内容で register してよいか」最終確認。**最終 OK まで register しない。**
-5. `register-approved`: **最終 OK 済み** JSON だけを `pw register` / **`register-batch`**（**成功時に CLI が自動で埋め込み**。補助で `pw embed` / `embed-all`）。
-6. `search-powerwords`: `search keyword` / `vector` / `hybrid` / `hybrid-rerank` 等を用途で選択。
+4. `pw-review-candidates`: 指示に従い**登録用 JSON を組み立て**、**HITL（第 2）**で「この内容で register してよいか」最終確認。**最終 OK まで register しない。**
+5. `pw-register-approved`: **最終 OK 済み** JSON だけを `pw register` / **`register-batch`**（**成功時に CLI が自動で埋め込み**。補助で `pw embed` / `embed-all`）。
+6. `pw-search-powerwords`: `search keyword` / `vector` / `hybrid` / `hybrid-rerank` 等を用途で選択。
 
 詳細・制約の SSOT は [docs/skills-spec.md](docs/skills-spec.md) と [docs/functional-design.md](docs/functional-design.md)。
 
@@ -77,3 +77,4 @@ pnpm exec -- pw search keyword "<query>"
 | 20 | `readme-global-linking` | completed | README に global pnpm link による別ディレクトリ運用とコメント付きコマンド一覧を追加する |
 | 21 | `embed-backend-test-fix` | completed | `register` 後の自動埋め込み失敗を解消し、既存 CLI テストをグリーンに戻す |
 | 22 | `skills-overview-skill` | completed | AI に skills 全体像を把握させる補助 skill を追加し、命名方針を整理する |
+| 23 | `skill-prefix-rename` | completed | skills 名を `pw-` 接頭辞付きに統一し、参照と link 対象を同期する |

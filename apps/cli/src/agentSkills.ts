@@ -3,12 +3,12 @@ import path from "node:path";
 
 /** Must match the shipped skill names in [docs/skills-spec.md](../../../docs/skills-spec.md). */
 export const AGENT_SKILL_NAMES = [
-  "convert-source",
-  "extract-powerwords",
+  "pw-convert-source",
+  "pw-extract-powerwords",
   "pw-skills-overview",
-  "review-candidates",
-  "register-approved",
-  "search-powerwords",
+  "pw-review-candidates",
+  "pw-register-approved",
+  "pw-search-powerwords",
 ] as const;
 
 export type AgentSkillName = (typeof AGENT_SKILL_NAMES)[number];

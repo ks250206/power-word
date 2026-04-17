@@ -4,21 +4,21 @@
 
 ## 登録前の HITL（最優先ルール）
 
-**`pw register` より前に、人間が候補を承認する（HITL）こと。** エージェントは **`review-candidates`** で一覧を出し、**承認が取れるまで `register` を呼ばない**。各 skill の `SKILL.md` 冒頭にも同趣旨の注意を置く（[skills/README.md](../skills/README.md) のパイプライン図を参照）。
+**`pw register` より前に、人間が候補を承認する（HITL）こと。** エージェントは **`pw-review-candidates`** で一覧を出し、**承認が取れるまで `register` を呼ばない**。各 skill の `SKILL.md` 冒頭にも同趣旨の注意を置く（[skills/README.md](../skills/README.md) のパイプライン図を参照）。
 
 ### HITL の二段階（候補リスト → 詳細 JSON → 登録直前の最終確認）
 
 フル JSON（`pw register` 契約どおりのオブジェクト）にまとめる**前**に、必ず次を踏む。
 
 1. **候補値リスト（軽量）**
-   `extract-powerwords` の直後は、語・案となるカテゴリ・一行メモ程度の**リストや表**にとどめる（この時点では例文 5 件の完全整形まで必須としない運用でもよいが、**register 用 JSON にはしない**）。
+   `pw-extract-powerwords` の直後は、語・案となるカテゴリ・一行メモ程度の**リストや表**にとどめる（この時点では例文 5 件の完全整形まで必須としない運用でもよいが、**register 用 JSON にはしない**）。
 2. **第 1 確認（ユーザー）**
    「こういう値・候補があります。どれを詳細化して登録候補に進めるか／除外するか」をユーザーに問い、**返答があるまで**フル JSON に進まない。
 3. **詳細 JSON の組み立て**
    ユーザー指示に従い、[functional-design.md](functional-design.md) の契約に沿って **1 エントリごとの完全な JSON**（または `register-batch` 用配列）を組み立てる。
 4. **第 2 確認（最終・ユーザー）**
    組み立てた JSON（または人間が読める同等の表現）を見せ、「**これで `register` / `register-batch` してよいか**」を確認する。**最終 OK が出るまで CLI を呼ばない。**
-5. **`register-approved`**
+5. **`pw-register-approved`**
    最終 OK 後にのみ `pw register` / `register-batch` を実行する。
 
 対話式 CLI は使わないが、チャット・チケット・コメントなど**非同期のユーザー返答**でよい。
@@ -40,11 +40,11 @@ README の「実運用の流れ」と同じく、**軽量リストへの第 1 �
 
 必須 skill 名（ディレクトリ名と一致）:
 
-* `convert-source`
-* `extract-powerwords`
-* `review-candidates`
-* `register-approved`
-* `search-powerwords`
+* `pw-convert-source`
+* `pw-extract-powerwords`
+* `pw-review-candidates`
+* `pw-register-approved`
+* `pw-search-powerwords`
 
 補助 skill（任意）:
 
@@ -61,9 +61,9 @@ README の「実運用の流れ」と同じく、**軽量リストへの第 1 �
 
 ## 命名方針
 
-* 必須 5 skill は既存の名前を維持する
-* 新規の**補助・案内・メタ用途**の skill には **`pw-` 接頭辞**を付ける
-* パイプライン本体の skill を改名すると既存運用やリンクに影響するため、接頭辞の導入は新規 skill から始める
+* ship する skill 名は原則として **`pw-` 接頭辞**を付ける
+* 標準パイプライン skill も補助 skill も同じ規則に従う
+* Codex / Claude Code のディレクトリ名も同じ接頭辞付き名で揃える
 
 ## 補助 skill
 
@@ -73,31 +73,31 @@ README の「実運用の流れ」と同じく、**軽量リストへの第 1 �
 * **呼ぶ CLI**: なし
 * **参照**: [skills/README.md](../skills/README.md)、本書、各 `skills/codex/<name>/SKILL.md`
 
-### convert-source
+### pw-convert-source
 
 * **責務**: ソースファイルを CLI の `convert` に渡し、得られた AI 可読テキストを作業用に保存する（通常は `tmp/converted/`。`PW_ROOT` 利用時はその配下）。
 * **呼ぶ CLI**: `pw convert <file>`（ルートからは `pnpm exec -- pw convert <file>` 等。手順は [local-development.md](local-development.md)）。
 * **参照**: [functional-design.md](functional-design.md) の「基本フロー」。
 
-### extract-powerwords
+### pw-extract-powerwords
 
-* **責務**: 変換済みテキストから候補を抽出する（**CLI の範囲外**）。**この skill の直後の成果物は「候補の軽量リスト」が正とする。** フル JSON（例文 5 件まで含む登録可能オブジェクト）は、**第 1 確認でユーザーが進める候補が決まってから**組み立てる（組み立ては `review-candidates` 側と分担してよい）。**候補の選び方・見出し語への正規化**は [functional-design.md](functional-design.md) の「パワーワード候補の抽出基準（見出し語）」に従う（助詞・関係表現を含む句はそのまま採用せず、中核語へ正規化する等）。
+* **責務**: 変換済みテキストから候補を抽出する（**CLI の範囲外**）。**この skill の直後の成果物は「候補の軽量リスト」が正とする。** フル JSON（例文 5 件まで含む登録可能オブジェクト）は、**第 1 確認でユーザーが進める候補が決まってから**組み立てる（組み立ては `pw-review-candidates` 側と分担してよい）。**候補の選び方・見出し語への正規化**は [functional-design.md](functional-design.md) の「パワーワード候補の抽出基準（見出し語）」に従う（助詞・関係表現を含む句はそのまま採用せず、中核語へ正規化する等）。
 * **呼ぶ CLI**: なし。
 * **参照**: [functional-design.md](functional-design.md) の辞書エントリ要件・カテゴリ・**パワーワード候補の抽出基準（見出し語）**。
 
-### review-candidates
+### pw-review-candidates
 
 * **責務**: HITL を二段で実施する。（1）**軽量リスト**をユーザーに見せ、進める／除外の指示を受け取る。（2）指示に従い詳細を詰めたうえで、**フル JSON 案**をユーザーに見せ、**登録直前の最終確認**を取る。いずれの段階でも **`register` は呼ばない**。必要なら `pw show` / `search keyword` で既存語を確認する。
 * **呼ぶ CLI**: 上記の最終 OK が出るまで `register` しない。
 * **参照**: [requirements.md](requirements.md) §12（CLI 非対話）。
 
-### register-approved
+### pw-register-approved
 
 * **責務**: **最終確認済み**の候補だけを [functional-design.md](functional-design.md) の `pw register --input` 契約に沿った JSON にし、`register` / `register-batch` を呼ぶ（**成功時、CLI が自動で埋め込みまで実行**する）。取りこぼしやモデル更新後の再生成が必要なときだけ、補助として `pw embed` / `pw embed-all` を呼ぶ。
 * **呼ぶ CLI**: `pw register` / `pw register-batch`（必須）。`pw embed` / `pw embed-all`（任意・補助）。
 * **参照**: [local-development.md](local-development.md) の最短フロー。
 
-### search-powerwords
+### pw-search-powerwords
 
 * **責務**: 検索要求に応じて `search keyword` / `search vector` / `search hybrid` / `search hybrid-rerank` 等を使い分ける（**旧データなど**埋め込みが無いと vector 系は期待どおり動かない場合がある）。
 * **呼ぶ CLI**: `pw search ...`、`pw show`、`pw similar` 等。

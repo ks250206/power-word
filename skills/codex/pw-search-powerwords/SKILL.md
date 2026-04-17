@@ -1,11 +1,11 @@
 ---
-name: search-powerwords
+name: pw-search-powerwords
 description: 検索意図に応じて keyword / vector / hybrid / hybrid-rerank 等の pw search を使い分ける。
 ---
 
-# search-powerwords
+# pw-search-powerwords
 
-> **登録フローとの関係**: この skill は**既存辞書の検索**のみ。新規語を辞書に載せるときは **HITL → `register-approved`** の流れを別途踏む（ここでは `register` しない）。
+> **登録フローとの関係**: この skill は**既存辞書の検索**のみ。新規語を辞書に載せるときは **HITL → `pw-register-approved`** の流れを別途踏む（ここでは `register` しない）。
 
 ## 目的
 

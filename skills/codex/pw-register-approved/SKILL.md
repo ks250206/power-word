@@ -1,11 +1,11 @@
 ---
-name: register-approved
-description: 【HITL最終OK後のみ】review-candidatesで確定したJSONをregister（自動で埋め込みまで実行）。
+name: pw-register-approved
+description: 【HITL最終OK後のみ】pw-review-candidatesで確定したJSONをregister（自動で埋め込みまで実行）。
 ---
 
-# register-approved
+# pw-register-approved
 
-> **前提（必読）**: 入力は **`review-candidates` で「第 2 確認（最終・登録してよいか）」まで得た JSON** のみ。軽量リストの段階や、最終 OK 前の JSON をそのまま流してはならない（[skills/README.md](../../../skills/README.md)）。
+> **前提（必読）**: 入力は **`pw-review-candidates` で「第 2 確認（最終・登録してよいか）」まで得た JSON** のみ。軽量リストの段階や、最終 OK 前の JSON をそのまま流してはならない（[skills/README.md](../../../skills/README.md)）。
 
 ## 目的
 

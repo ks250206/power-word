@@ -541,31 +541,31 @@ pw db stats
 
 ### 13.2 必須 skills
 
-* convert-source
-* extract-powerwords
-* review-candidates
-* register-approved
-* search-powerwords
+* pw-convert-source
+* pw-extract-powerwords
+* pw-review-candidates
+* pw-register-approved
+* pw-search-powerwords
 
 ### 13.3 各 skill の責務
 
-#### convert-source
+#### pw-convert-source
 
 CLI を呼び出して source ファイルを AI 可読テキストへ変換する。
 
-#### extract-powerwords
+#### pw-extract-powerwords
 
 変換済みテキストから候補抽出、カテゴリ付与、意味整形、例文 5 件生成を行う。
 
-#### review-candidates
+#### pw-review-candidates
 
 HITL 用に候補一覧を提示し、承認可否を整理する。
 
-#### register-approved
+#### pw-register-approved
 
 承認済み候補を JSON 化し、CLI の register / embed を呼び出す。
 
-#### search-powerwords
+#### pw-search-powerwords
 
 検索要求に応じて keyword / vector / hybrid / rerank を使い分ける。
 
@@ -701,7 +701,7 @@ project-root/
 
 * `register` が受け取る JSON の厳密スキーマ
 * `convert` の厳密な出力形式
-* `review-candidates` の標準提示フォーマット
+* `pw-review-candidates` の標準提示フォーマット
 * 検索結果 JSON の厳密スキーマ
 * 正規化処理の詳細ルール
 * sqlite-vss の拡張導入方法と CI 上の取り扱い

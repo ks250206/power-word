@@ -11,7 +11,7 @@ description: power-word の skills 全体像、各 skill の役割、HITL を含
 
 * このリポジトリの skills が何をするかを最初に理解したいとき
 * どの skill から始めればよいか迷っているとき
-* `convert-source` から `register-approved` までの流れを AI に再確認させたいとき
+* `pw-convert-source` から `pw-register-approved` までの流れを AI に再確認させたいとき
 * 既存 skill を追加・改名する前に、現行の構成を整理したいとき
 
 ## 最初に読むもの
@@ -24,21 +24,21 @@ description: power-word の skills 全体像、各 skill の役割、HITL を含
 
 ### 標準フロー
 
-1. `convert-source`
-2. `extract-powerwords`
+1. `pw-convert-source`
+2. `pw-extract-powerwords`
 3. **HITL-1** 候補リスト確認
-4. `review-candidates`
+4. `pw-review-candidates`
 5. **HITL-2** 登録直前確認
-6. `register-approved`
-7. `search-powerwords`
+6. `pw-register-approved`
+7. `pw-search-powerwords`
 
 ### 各 skill の役割
 
-* `convert-source`: ソースを CLI の `pw convert` で AI 可読テキストへ変換する
-* `extract-powerwords`: 変換済みテキストから軽量な候補リストを作る
-* `review-candidates`: 候補の絞り込みと登録用 JSON の最終確認を行う
-* `register-approved`: 最終承認済み JSON だけを `pw register` / `register-batch` に渡す
-* `search-powerwords`: keyword / vector / hybrid / hybrid-rerank を使い分けて検索する
+* `pw-convert-source`: ソースを CLI の `pw convert` で AI 可読テキストへ変換する
+* `pw-extract-powerwords`: 変換済みテキストから軽量な候補リストを作る
+* `pw-review-candidates`: 候補の絞り込みと登録用 JSON の最終確認を行う
+* `pw-register-approved`: 最終承認済み JSON だけを `pw register` / `register-batch` に渡す
+* `pw-search-powerwords`: keyword / vector / hybrid / hybrid-rerank を使い分けて検索する
 
 ## 必ず守ること
 
@@ -49,14 +49,14 @@ description: power-word の skills 全体像、各 skill の役割、HITL を含
 
 ## 命名の見方
 
-* 既存の必須 5 skill はパイプライン動詞ベースの名前を維持する
-* 補助・案内・メタ用途の新規 skill は **`pw-` 接頭辞**を使う
-* 例: `pw-skills-overview`, `pw-skill-selector`, `pw-hitl-check`
+* ship する skill は **`pw-` 接頭辞**で揃える
+* 標準パイプライン skill も補助 skill も同じ規則に従う
+* 例: `pw-convert-source`, `pw-skills-overview`, `pw-hitl-check`
 
 ## 次の行動
 
-* 実際に変換から始めるなら `convert-source`
-* 既に変換済みテキストがあるなら `extract-powerwords`
-* 登録候補の確認段階なら `review-candidates`
-* 登録直前なら `register-approved`
-* 検索や既存語の確認なら `search-powerwords`
+* 実際に変換から始めるなら `pw-convert-source`
+* 既に変換済みテキストがあるなら `pw-extract-powerwords`
+* 登録候補の確認段階なら `pw-review-candidates`
+* 登録直前なら `pw-register-approved`
+* 検索や既存語の確認なら `pw-search-powerwords`

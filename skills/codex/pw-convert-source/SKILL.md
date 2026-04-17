@@ -1,11 +1,11 @@
 ---
-name: convert-source
+name: pw-convert-source
 description: ソースファイルを power-word CLI の convert で AI 可読テキストにし、作業用パスに保存する。
 ---
 
-# convert-source
+# pw-convert-source
 
-> **パイプライン上の位置**: このあと **extract-powerwords → `review-candidates`（HITL：人が登録する語を承認）→ `register-approved`** と続く。**HITL を経ずに `register` しない**（[skills/README.md](../../../skills/README.md)）。
+> **パイプライン上の位置**: このあと **pw-extract-powerwords → `pw-review-candidates`（HITL：人が登録する語を承認）→ `pw-register-approved`** と続く。**HITL を経ずに `register` しない**（[skills/README.md](../../../skills/README.md)）。
 
 ## 目的
 
@@ -16,7 +16,7 @@ description: ソースファイルを power-word CLI の convert で AI 可読�
 1. リポジトリルートでビルド済みであることを確認する（未ビルドなら [local-development.md](../../../docs/local-development.md) に従う）。
 2. `pnpm exec -- pw convert <ファイルパス>` を実行する（`PW_ROOT` を使う場合は事前に環境変数を設定）。
 3. 標準出力の JSON から `source_document_id` と変換済みテキストの参照先を控える。
-4. 後続の `extract-powerwords` 用に、変換テキストを `tmp/converted/` 等の作業用パスに残す運用にする（`tmp/` は git 対象外）。
+4. 後続の `pw-extract-powerwords` 用に、変換テキストを `tmp/converted/` 等の作業用パスに残す運用にする（`tmp/` は git 対象外）。
 
 ## 守ること
 
