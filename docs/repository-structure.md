@@ -1,0 +1,87 @@
+# Repository Structure
+
+## 目的
+
+この文書は、リポジトリ内の責務分割と主要ディレクトリの用途を定義する。
+
+## 目標構成
+
+```text
+project-root/
+  apps/
+    cli/
+      src/
+      tests/
+  py/
+    src/
+    tests/
+  docs/
+    functional-design.md
+    architecture.md
+    repository-structure.md
+    development-guidelines.md
+    local-development.md
+    production-operations.md
+    glossary.md
+  steering/
+    README.md
+    planning/
+      iteration-starter.md
+    iterations/
+      it-01-ssot-bootstrap/
+        implementation.md
+        todo.md
+        work_report.md
+  skills/
+    codex/
+    claude-code/
+  tmp/
+    converted/
+    candidates/
+  data/
+    app.db
+    models/
+  AGENTS.md
+  CLAUDE.md
+  README.md
+  package.json
+  pnpm-workspace.yaml
+  pyproject.toml
+  uv.lock
+```
+
+## 役割
+
+### `docs/`
+
+SSOT。設計、アーキテクチャ、開発ガイドライン、用語集を置く。
+
+### `steering/`
+
+イテレーション開始時の計画、TODO、実績を管理する。
+
+### `apps/cli/`
+
+TypeScript 製 CLI 本体とそのテストを置く。
+
+### `py/`
+
+Python 製の文書変換・外部ツール連携層を置く。
+
+### `skills/`
+
+Codex / Claude Code 向けの運用 skill を置く。
+
+### `tmp/`
+
+変換中間成果物、候補 JSON などの一時ファイルを置く。
+
+### `data/`
+
+SQLite DB、ベクトル検索関連ファイル、ローカルモデルを置く。
+
+## ルール
+
+* 詳細仕様は `docs/` に書き、実装と同時に更新する。
+* イテレーションの記録は `steering/iterations/` に集約する。
+* 一時生成物は `tmp/` に留め、SSOT に混ぜない。

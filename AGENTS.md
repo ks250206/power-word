@@ -1,0 +1,21 @@
+## 必須ルール（Must）
+
+1. **設計に従う**: 実装は `docs/` の内容と矛盾しないこと。仕様変更がある場合は**先に該当する `docs/*.md` を更新**してからコードを合わせる（どのファイルを直すかは [@docs/development-guidelines.md](docs/development-guidelines.md) の「ドキュメント更新の責務」を参照）。
+2. **用語**: ドメイン用語・列挙値の表記は [@docs/glossary.md](docs/glossary.md) を正とする。
+3. **テスト**: モックを使わないこと。カバレッジ目標とコマンドは [@docs/development-guidelines.md](docs/development-guidelines.md) に従う。
+4. **変更範囲**: 依頼内容に必要な最小限の変更にとどめ、無関係なリファクタやファイル移動をしない。
+5. **一貫性**: 既存コードの import 形式・抽象度・コメント量に合わせる。新規だけ別スタイルにしない。
+6. **コミット**: 自動生成された実装が常に望ましいとは限らない。**利用者による確認・修正（HITL: Human-in-the-loop）を終えたあと**に、イテレーション単位で `git add` → `git commit` する。エージェントは品質チェックが通った直後に **`git commit` まで勝手に進めない**（利用者がコミットを明示的に依頼した場合はその限りでない）。作業完了の報告時点で未コミットが残っていてもよい。メッセージ形式は [@docs/development-guidelines.md](docs/development-guidelines.md) の Git 規約に従い、番号・コミット目安は下記「イテレーション一覧」と一致させる。
+7. **README / 入口ドキュメントの更新**: [README.md](README.md) は人間向けの**短い入口**（Nix + just のクイックスタートと `docs/` へのリンク）にとどめる。**各イテレーション完了時**に見直し、詳細な手順・URL 一覧・永続化の説明などは [docs/local-development.md](docs/local-development.md) や [docs/production-operations.md](docs/production-operations.md) へ寄せ、README は要約とリンクだけに保つ。README または入口ドキュメントに変更があれば**必ず**更新する（変更がない場合はスキップでよいが、見直し自体は省かない）。
+8. **本ファイル（AGENTS.md）の更新**: 「必須ルール」の追加・変更・削除、または「イテレーション一覧」のステータス／行の更新があったときに編集する。API・データモデル等の詳細仕様は `docs/` 側へ書き分ける。
+9. **イテレーションごとの品質ループ（必須）**: 各イテレーションの区切りごとに、触ったレイヤー（バックエンド／フロントエンドのいずれかまたは両方）について **format → lint → test** を**必ず**実行する（コマンド例は [@docs/development-guidelines.md](docs/development-guidelines.md) の「イテレーション完了時の品質チェック」）。いずれかが失敗したら修正し、**再度同じチェーンを回してすべて成功するまで繰り返す**。
+10. **リファクタリングのフィードバックループ（必須）**: 上記の結果や型チェック・レビューで示された問題（重複、責務の混在、ガイドライン違反など）を、[@docs/development-guidelines.md](docs/development-guidelines.md) のリファクタ基準とルール4（最小変更）の両方に従って改善する。改善後に**再度 format → lint → test** を実行し、グリーンを確認する。
+11. **イテレーション開始時の steering（必須）**: イテレーション N に着手するときは、**コード・設定・ドキュメントのいずれかを変えるより前**に、[@docs/development-guidelines.md](docs/development-guidelines.md) の「イテレーション開始時の steering」に従い、`steering/iterations/it-NN-<slug>/` に **`implementation.md` / `todo.md` / `work_report.md` の 3 ファイルを必ず作成**する（テンプレは [steering/planning/iteration-starter.md](steering/planning/iteration-starter.md)。**本文は日本語**）。あわせて [AGENTS.md](AGENTS.md) のイテレーション一覧に行 N を追加し、[steering/README.md](steering/README.md) のインデックス表を更新する（未着手または進行中からでよい）。
+
+## イテレーション一覧
+
+| Iteration | Slug | Status | Summary |
+| --- | --- | --- | --- |
+| 01 | `ssot-bootstrap` | completed | `docs/requirements.md` を基に SSOT の `docs/` 一式、README、steering を初期整備する |
+| 02 | `gitignore-and-initial-commit` | completed | Git 初期化後の `.gitignore` 整備と初回コミットを行う |
+| 03 | `docs-consolidation` | completed | SSOT と説明文の参照先を `docs/` に統合する |
