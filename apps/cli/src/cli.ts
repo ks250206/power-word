@@ -31,6 +31,15 @@ import type {
 /** Upper bound for `--limit` (aligned with docs/functional-design.md). */
 const SEARCH_LIMIT_MAX = 500;
 
+/**
+ * Long-running step notice on stderr (`[pw] …`). Stdout stays a single JSON
+ * value or plain result text so `--json | jq` and error payloads stay
+ * machine-readable; the user still sees progress in the terminal.
+ */
+function progressInfo(message: string): void {
+  process.stderr.write(`[pw] ${message}\n`);
+}
+
 function textFlag(args: string[]): boolean {
   return !args.includes("--json");
 }
@@ -235,6 +244,7 @@ export async function runCli(argv: string[]): Promise<number> {
   try {
     if (command === "convert") {
       const filePath = requireArgument(subcommand, "usage: pw convert <file>");
+      progressInfo("Converting document (Python backend)…");
       const result = runPythonBackendJson<
         ConvertResult & {
           original_filename: string;
@@ -264,11 +274,17 @@ export async function runCli(argv: string[]): Promise<number> {
         rest[0],
         "usage: pw embed --entry-id <id>",
       );
+      progressInfo(
+        "Embedding entry (loading the model on first use may take a while)…",
+      );
       printJson(runPythonBackendJson(["embed", entryId]));
       return 0;
     }
 
     if (command === "embed-all") {
+      progressInfo(
+        "Embedding all entries (loading the model on first use may take a while)…",
+      );
       printJson(runPythonBackendJson(["embed-all"]));
       return 0;
     }
@@ -281,6 +297,7 @@ export async function runCli(argv: string[]): Promise<number> {
         rest[0],
         "usage: pw register --input <json>",
       );
+      progressInfo("Saving entry to database…");
       const result = registerEntry(
         database!,
         assertRegisterEntryInput(readJsonFile<RegisterEntryInput>(inputPath)),
@@ -288,6 +305,9 @@ export async function runCli(argv: string[]): Promise<number> {
       const entryId = result.entry_id;
       database!.close();
       database = null;
+      progressInfo(
+        "Generating embedding for search (loading the model on first use may take a while)…",
+      );
       const embedding = runPythonBackendJson<EmbedEntryResult>([
         "embed",
         entryId,
@@ -308,19 +328,27 @@ export async function runCli(argv: string[]): Promise<number> {
       if (!Array.isArray(payload)) {
         throw new Error("register-batch input must be an array");
       }
+      progressInfo(
+        `Saving ${String(payload.length)} entr${payload.length === 1 ? "y" : "ies"} to database…`,
+      );
       const results = payload.map((entry) =>
         registerEntry(database!, assertRegisterEntryInput(entry)),
       );
       database!.close();
       database = null;
-      const embedding =
-        results.length === 0
-          ? ({
-              status: "embedded_all",
-              count: 0,
-              results: [],
-            } satisfies EmbedAllResult)
-          : runPythonBackendJson<EmbedAllResult>(["embed-all"]);
+      let embedding: EmbedAllResult;
+      if (results.length === 0) {
+        embedding = {
+          status: "embedded_all",
+          count: 0,
+          results: [],
+        };
+      } else {
+        progressInfo(
+          "Embedding entries for search (loading the model on first use may take a while)…",
+        );
+        embedding = runPythonBackendJson<EmbedAllResult>(["embed-all"]);
+      }
       printJson({ results, embedding });
       return 0;
     }
@@ -350,6 +378,9 @@ export async function runCli(argv: string[]): Promise<number> {
         limit === undefined
           ? ["vector-search", query]
           : ["vector-search", query, String(limit)];
+      progressInfo(
+        "Vector search (loading the embedding model on first use may take a while)…",
+      );
       const response = runPythonBackendJson<BackendSearchResponse>(vectorArgs);
       if (textFlag(flagArgs)) {
         let text = renderSearchRows(response.results);
@@ -376,13 +407,18 @@ export async function runCli(argv: string[]): Promise<number> {
         "usage: pw search hybrid <query> [--json] [--limit <n>]",
       );
       const { limit, rest: flagArgs } = extractLimit(rest.slice(1));
+      progressInfo("Keyword search…");
       const keywordRows = keywordSearch(database!, query, limit);
       const vectorArgs =
         limit === undefined
           ? ["vector-search", query]
           : ["vector-search", query, String(limit)];
+      progressInfo(
+        "Vector search (loading the embedding model on first use may take a while)…",
+      );
       const vectorResponse =
         runPythonBackendJson<BackendSearchResponse>(vectorArgs);
+      progressInfo("Merging keyword and vector results…");
       let merged = mergeHybrid(keywordRows, vectorResponse.results);
       if (limit !== undefined) {
         merged = merged.slice(0, limit);
@@ -402,22 +438,34 @@ export async function runCli(argv: string[]): Promise<number> {
       );
       const { limit, rest: tail } = extractLimit(rest.slice(1));
       const noExpand = tail.includes("--no-expand");
+      const jsonArgs = tail.filter((flag) => flag !== "--no-expand");
       let vectorQuery = query;
       if (!noExpand) {
+        progressInfo(
+          "Expanding query for vector leg (loading the model on first use may take a while)…",
+        );
         const expanded = runPythonBackendJson<ExpandQueryResponse>([
           "expand-query",
           query,
         ]);
         vectorQuery = expanded.vec_query;
       }
+      progressInfo("Keyword search…");
       const keywordRows = keywordSearch(database!, query, limit);
       const vectorArgs =
         limit === undefined
           ? ["vector-search", vectorQuery]
           : ["vector-search", vectorQuery, String(limit)];
+      progressInfo(
+        "Vector search (loading the embedding model on first use may take a while)…",
+      );
       const vectorResponse =
         runPythonBackendJson<BackendSearchResponse>(vectorArgs);
+      progressInfo("Merging keyword and vector results…");
       let merged = mergeHybrid(keywordRows, vectorResponse.results);
+      progressInfo(
+        `Reranking ${String(merged.length)} candidate(s) (this step is often the slowest)…`,
+      );
       const reranked = runPythonBackendJsonWithStdin<RerankResponse>(
         ["rerank"],
         JSON.stringify({ query, candidates: merged }),
@@ -426,7 +474,6 @@ export async function runCli(argv: string[]): Promise<number> {
       if (limit !== undefined) {
         rows = rows.slice(0, limit);
       }
-      const jsonArgs = tail.filter((flag) => flag !== "--no-expand");
       if (textFlag(jsonArgs)) {
         process.stdout.write(`${renderSearchRows(rows)}\n`);
       } else {
@@ -475,6 +522,9 @@ export async function runCli(argv: string[]): Promise<number> {
         limit === undefined
           ? ["similar", entryId]
           : ["similar", entryId, String(limit)];
+      progressInfo(
+        "Similar-entry search (loading the embedding model on first use may take a while)…",
+      );
       const response = runPythonBackendJson<BackendSearchResponse>(similarArgs);
       if (textFlag(flagArgs)) {
         process.stdout.write(`${renderSearchRows(response.results)}\n`);

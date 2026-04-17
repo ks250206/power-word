@@ -7,7 +7,7 @@
 | 文書 | 主な内容 | いつ読むか |
 | --- | --- | --- |
 | [ssot-index.md](ssot-index.md) | 本一覧（入口） | 最初 |
-| [functional-design.md](functional-design.md) | システム境界、フロー、辞書エントリ、検索モード、**CLI 入出力契約** | 機能・契約を変えるとき |
+| [functional-design.md](functional-design.md) | システム境界、フロー、辞書エントリ、**パワーワード候補の抽出基準**、検索モード、**CLI 入出力契約** | 機能・契約を変えるとき |
 | [data-model.md](data-model.md) | 論理エンティティと SQLite / vss の対応 | スキーマ・永続化を変えるとき |
 | [cli-spec.md](cli-spec.md) | `pw` サブコマンド早見（詳細契約は functional-design へ） | コマンド追加・ヘルプ整備 |
 | [skills-spec.md](skills-spec.md) | 必須 skills、制約、CLI との役割分担 | エージェント運用を変えるとき |

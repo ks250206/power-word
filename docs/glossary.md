@@ -10,6 +10,14 @@
 
 DB に格納される 1 件のパワーワード情報。`term`、`normalized_term`、`category`、意味、例文、`search_text` を持つ。
 
+### 見出し語（正規化）
+
+日本語テキストから候補を選ぶとき、辞書の見出しとして採用する**最小の自立語**（名詞・複合名詞・専門用語）。格助詞や関係表現を含む句はそのまま採用せず、中核語へ正規化する。判断基準は [functional-design.md](functional-design.md) の「パワーワード候補の抽出基準（見出し語）」。
+
+### source_phrase（作業用）
+
+抽出元テキストにあった**原文の句**を、レビューや候補リスト上でトレースするための任意ラベル。v1 の DB スキーマには含まれない。見出し語そのものは `normalized_term`（および `term`）に反映する。
+
 ### source document
 
 変換元ファイル。PDF、DOCX、PPTX、XLSX、HTML、CSV、JSON、XML、TXT などを含む。
