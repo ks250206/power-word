@@ -272,6 +272,7 @@ def rank_score_from_embedding(embedding: list[float]) -> float:
 
 
 def run_expand_query(query: str) -> dict[str, Any]:
+    _log_progress("Query expansion: running model…")
     llm = expansion_model()
     completion = llm.create_chat_completion(
         messages=[
@@ -301,6 +302,7 @@ def rerank_candidates(
 ) -> dict[str, Any]:
     if not candidates:
         return {"status": "ok", "results": [], "rerank_model": RERANK_MODEL_URI}
+    _log_progress(f"Rerank: scoring {len(candidates)} candidate(s) with rerank model…")
     model = rerank_model()
     instruction = RERANK_INSTRUCTION
     scored: list[tuple[float, dict[str, Any]]] = []
@@ -436,6 +438,7 @@ def vector_search(
     if index_size == 0:
         return {"status": "ok", "results": [], "vector_index_size": 0}
 
+    _log_progress("Vector search: embedding query and searching index…")
     vector = embed_texts([query], is_query=True)[0]
     vector_json = json.dumps(vector)
     rows = conn.execute(
@@ -471,6 +474,7 @@ def similar_entries(
     if _vss_entry_count(conn) == 0:
         return {"status": "ok", "results": []}
 
+    _log_progress("Similar: searching vector index…")
     row = conn.execute(
         """
         SELECT
