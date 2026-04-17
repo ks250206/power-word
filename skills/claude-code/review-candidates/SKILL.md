@@ -1,3 +1,3 @@
 # review-candidates（Claude Code）
 
-実行手順・制約の本文は **`skills/codex/review-candidates/SKILL.md`** と同一である。
+**HITL 二段階（リスト→最終JSON）の手順は codex 版にあり、`skills/codex/review-candidates/SKILL.md` を必ず読む。**

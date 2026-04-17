@@ -2,7 +2,7 @@
 
 ## 位置づけ
 
-この文書はローカル開発環境のセットアップと日常作業の手順を扱う。README には概要だけを書き、詳細はここに集約する。
+この文書はローカル開発環境のセットアップと日常作業の手順を扱う。[README.md](../README.md) には初めて使う人向けの手順の骨子とコピペ例を置き、**例外・モデル・CI・開発者向けコマンド**などの詳細はここに集約する。
 
 ## 前提
 
@@ -22,7 +22,9 @@
    pnpm build
    ```
 
-2. **試用用のソースファイルを用意**（例: `~/tmp/sample.txt` に数行のテキスト）。
+   `uv sync` で Python に **`markitdown[pdf]`**（[py/pyproject.toml](../py/pyproject.toml)）が入り、PDF を `convert` する際に利用される。
+
+2. **試用用のソースファイルを用意**（例: `~/tmp/sample.txt` に数行のテキスト。PDF も可だが、**実申請書をリポジトリにコミットしないこと**）。
 
 3. **変換**（stdout に JSON。`source_document_id` と `converted_text_path` を控える）
 

@@ -1,3 +1,4 @@
+import path from "node:path";
 import {
   dbDoctor,
   dbStats,
@@ -6,7 +7,9 @@ import {
   keywordSearch,
   openDatabase,
   registerEntry,
+  statsByCategory,
 } from "./db.js";
+import { dbPath, runtimeRoot } from "./paths.js";
 import { readJsonFile, printJson } from "./io.js";
 import {
   runPythonBackendJson,
@@ -31,6 +34,43 @@ function requireArgument(value: string | undefined, message: string): string {
     throw new Error(message);
   }
   return value;
+}
+
+function renderStatsByCategoryText(
+  data: {
+    by_category: Record<string, number>;
+    total_entries: number;
+  },
+  context: { pwRoot: string; databasePath: string },
+): string {
+  const banner =
+    `PW_ROOT: ${context.pwRoot}\n` +
+    `Database: ${context.databasePath}\n` +
+    "(stats はこの SQLite の powerword_entries のみを集計します)\n\n";
+  const pairs = Object.entries(data.by_category);
+  if (pairs.length === 0) {
+    return `${banner}No entries in powerword_entries.\nTotal: 0\n`;
+  }
+  const catW = Math.max(
+    "category".length,
+    "total".length,
+    ...pairs.map(([k]) => k.length),
+  );
+  const countW = Math.max(
+    "count".length,
+    String(data.total_entries).length,
+    ...pairs.map(([, v]) => String(v).length),
+  );
+  const line = (left: string, right: string): string =>
+    `${left.padEnd(catW)}  ${right.padStart(countW)}\n`;
+  let out = line("category", "count");
+  out += `${"-".repeat(catW)}  ${"-".repeat(countW)}\n`;
+  for (const [cat, count] of pairs) {
+    out += line(cat, String(count));
+  }
+  out += `${"-".repeat(catW)}  ${"-".repeat(countW)}\n`;
+  out += line("total", String(data.total_entries));
+  return banner + out;
 }
 
 function renderSearchRows(rows: ReturnType<typeof keywordSearch>): string {
@@ -99,6 +139,9 @@ function printUsage(): void {
       '  pw search hybrid-rerank "<query>" [--json] [--no-expand]',
       "  pw show <entry-id> [--json]",
       "  pw similar <entry-id> [--json]",
+      "",
+      "Statistics:",
+      "  pw stats [--json]",
       "",
       "Database:",
       "  pw db doctor",
@@ -330,6 +373,28 @@ export async function runCli(argv: string[]): Promise<number> {
         process.stdout.write(`${renderSearchRows(response.results)}\n`);
       } else {
         printJson(response.results);
+      }
+      return 0;
+    }
+
+    if (command === "stats") {
+      const tail = args.slice(1);
+      if (tail.length > 1 || (tail.length === 1 && tail[0] !== "--json")) {
+        throw new Error("usage: pw stats [--json]");
+      }
+      const data = statsByCategory(database);
+      const statsContext = {
+        pwRoot: path.resolve(runtimeRoot()),
+        databasePath: path.resolve(dbPath()),
+      };
+      if (tail.includes("--json")) {
+        printJson({
+          ...data,
+          pw_root: statsContext.pwRoot,
+          database_path: statsContext.databasePath,
+        });
+      } else {
+        process.stdout.write(renderStatsByCategoryText(data, statsContext));
       }
       return 0;
     }

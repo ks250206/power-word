@@ -1,3 +1,3 @@
 # convert-source（Claude Code）
 
-実行手順・制約の本文は **`skills/codex/convert-source/SKILL.md`** と同一である。Codex / Claude Code 向けにディレクトリだけ分けている。
+**HITL・パイプラインの注意書き（冒頭の引用ブロック）を含め、本文は `skills/codex/convert-source/SKILL.md` を必ず読む。** 重複を避けるためここは参照のみ。

@@ -5,6 +5,8 @@ description: 検索意図に応じて keyword / vector / hybrid / hybrid-rerank 
 
 # search-powerwords
 
+> **登録フローとの関係**: この skill は**既存辞書の検索**のみ。新規語を辞書に載せるときは **HITL → `register-approved`** の流れを別途踏む（ここでは `register` しない）。
+
 ## 目的
 
 利用者の質問に対し、キーワード一致・ベクトル類似・ハイブリッド・リランクのどれが適切か判断し、対応する `pw search` サブコマンドを実行する。結果を人間が読みやすい形で要約する。

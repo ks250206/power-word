@@ -16,3 +16,5 @@
 | 08 | `ci-sqlite-vss-quality-gate` | completed | [steering/iterations/it-08-ci-sqlite-vss-quality-gate](iterations/it-08-ci-sqlite-vss-quality-gate) |
 | 09 | `skills-bootstrap` | completed | [steering/iterations/it-09-skills-bootstrap](iterations/it-09-skills-bootstrap) |
 | 10 | `ssot-consolidation` | completed | [steering/iterations/it-10-ssot-consolidation](iterations/it-10-ssot-consolidation) |
+| 11 | `stats-by-category` | completed | [steering/iterations/it-11-stats-by-category](iterations/it-11-stats-by-category) |
+| 12 | `hitl-docs-markitdown` | completed | [steering/iterations/it-12-hitl-docs-markitdown](iterations/it-12-hitl-docs-markitdown) |

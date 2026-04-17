@@ -36,6 +36,7 @@ describe("pw cli", () => {
     const out = capture.chunks.join("");
     expect(out).toContain("pw convert");
     expect(out).toContain("pw search keyword");
+    expect(out).toContain("pw stats");
   });
 
   it("prints usage when argv contains pnpm-style separator before --help", async () => {
@@ -117,6 +118,103 @@ describe("pw cli", () => {
     expect(JSON.parse(capture.chunks.join("")).message).toContain(
       "embedding not found",
     );
+  });
+
+  it("prints category stats with zero entries", async () => {
+    const capture = captureStdout();
+    const code = await runCli(["stats"]);
+    capture.restore();
+
+    expect(code).toBe(0);
+    const out = capture.chunks.join("");
+    expect(out).toContain("PW_ROOT:");
+    expect(out).toContain("Database:");
+    expect(out).toContain("No entries");
+    expect(out).toContain("0");
+
+    const jsonCapture = captureStdout();
+    const jsonCode = await runCli(["stats", "--json"]);
+    jsonCapture.restore();
+    expect(jsonCode).toBe(0);
+    const emptyJson = JSON.parse(jsonCapture.chunks.join("")) as {
+      by_category: Record<string, number>;
+      total_entries: number;
+      pw_root: string;
+      database_path: string;
+    };
+    expect(emptyJson.by_category).toEqual({});
+    expect(emptyJson.total_entries).toBe(0);
+    expect(emptyJson.pw_root.length).toBeGreaterThan(0);
+    expect(emptyJson.database_path).toContain("app.db");
+  });
+
+  it("prints stats by category after register-batch", async () => {
+    const dir = mkdtempSync(path.join(tmpdir(), "pw-stats-"));
+    const source = path.join(dir, "sample.txt");
+    writeFileSync(source, "body");
+
+    const convertCapture = captureStdout();
+    await runCli(["convert", source]);
+    convertCapture.restore();
+    const convertResult = JSON.parse(convertCapture.chunks.join(""));
+
+    const fiveExamples = [
+      { context_type: "background", sentence: "背景文です。" },
+      { context_type: "significance", sentence: "意義文です。" },
+      { context_type: "novelty", sentence: "独自性文です。" },
+      { context_type: "methodology", sentence: "方法文です。" },
+      { context_type: "impact", sentence: "波及効果文です。" },
+    ];
+
+    const mkEntry = (category: string, term: string) => ({
+      source_document_id: convertResult.source_document_id,
+      term,
+      normalized_term: term,
+      category,
+      meaning_summary: "要約",
+      meaning_detailed: "詳細",
+      examples: fiveExamples,
+    });
+
+    const batchPath = path.join(dir, "batch.json");
+    writeFileSync(
+      batchPath,
+      JSON.stringify([
+        mkEntry("impact", "学術的波及効果"),
+        mkEntry("novelty", "独自の着想"),
+      ]),
+    );
+
+    const registerCapture = captureStdout();
+    await runCli(["register-batch", "--input", batchPath]);
+    registerCapture.restore();
+
+    const statsCapture = captureStdout();
+    const code = await runCli(["stats"]);
+    statsCapture.restore();
+
+    expect(code).toBe(0);
+    const text = statsCapture.chunks.join("");
+    expect(text).toContain("PW_ROOT:");
+    expect(text).toContain("impact");
+    expect(text).toContain("novelty");
+    expect(text).toContain("total");
+
+    const jsonCapture = captureStdout();
+    const jsonCode = await runCli(["stats", "--json"]);
+    jsonCapture.restore();
+
+    expect(jsonCode).toBe(0);
+    const parsed = JSON.parse(jsonCapture.chunks.join("")) as {
+      by_category: Record<string, number>;
+      total_entries: number;
+      pw_root: string;
+      database_path: string;
+    };
+    expect(parsed.total_entries).toBe(2);
+    expect(parsed.by_category.impact).toBe(1);
+    expect(parsed.by_category.novelty).toBe(1);
+    expect(parsed.pw_root.length).toBeGreaterThan(0);
   });
 
   it("merges hybrid results by entry id", () => {

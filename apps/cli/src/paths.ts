@@ -1,8 +1,26 @@
 import path from "node:path";
 import { existsSync } from "node:fs";
 
+/**
+ * Monorepo root (parent of `apps/`, `py/`). Works from both `src/` and `dist/src/`
+ * at runtime so `../../..` vs `../../../..` does not need to differ.
+ */
 export function codeRoot(): string {
-  return path.resolve(import.meta.dirname, "../../..");
+  let dir = import.meta.dirname;
+  for (let i = 0; i < 24; i++) {
+    const backend = path.join(dir, "py", "src", "power_word_backend.py");
+    if (existsSync(backend)) {
+      return dir;
+    }
+    const parent = path.dirname(dir);
+    if (parent === dir) {
+      break;
+    }
+    dir = parent;
+  }
+  throw new Error(
+    "power-word repo root not found (py/src/power_word_backend.py)",
+  );
 }
 
 export function runtimeRoot(): string {

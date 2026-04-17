@@ -80,7 +80,7 @@ Python 製の文書変換・ML backend を置く。
 
 ### `skills/`
 
-Codex / Claude Code 向けの運用 skill を置く。必須 5 件の `SKILL.md` は `skills/codex/<name>/` に置き、`skills/claude-code/<name>/` は同一内容への参照にとどめる。概要は [skills-spec.md](skills-spec.md)。
+Codex / Claude Code 向けの運用 skill を置く。**パイプラインと HITL の位置づけ**は [skills/README.md](../skills/README.md) を先に読む。必須 5 件の `SKILL.md` は `skills/codex/<name>/` に置き（各ファイル先頭に HITL 注意）、`skills/claude-code/<name>/` は codex への参照にとどめる。概要は [skills-spec.md](skills-spec.md)。
 
 ### `tmp/`
 

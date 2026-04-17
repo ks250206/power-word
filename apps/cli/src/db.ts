@@ -283,6 +283,27 @@ export function getEntry(
   return { ...entry, examples };
 }
 
+export function statsByCategory(database: DatabaseSync): {
+  by_category: Record<string, number>;
+  total_entries: number;
+} {
+  const rows = database
+    .prepare(
+      `SELECT category, COUNT(*) AS count
+       FROM powerword_entries
+       GROUP BY category
+       ORDER BY category ASC`,
+    )
+    .all() as Array<{ category: string; count: number }>;
+  const by_category: Record<string, number> = {};
+  let total_entries = 0;
+  for (const row of rows) {
+    by_category[row.category] = row.count;
+    total_entries += row.count;
+  }
+  return { by_category, total_entries };
+}
+
 export function dbStats(database: DatabaseSync): {
   source_documents: number;
   powerword_entries: number;

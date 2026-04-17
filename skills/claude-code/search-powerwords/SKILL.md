@@ -1,3 +1,3 @@
 # search-powerwords（Claude Code）
 
-実行手順・制約の本文は **`skills/codex/search-powerwords/SKILL.md`** と同一である。
+**登録フローとの区別は codex 版冒頭にあり、`skills/codex/search-powerwords/SKILL.md` を必ず読む。**

@@ -1,3 +1,3 @@
 # register-approved（Claude Code）
 
-実行手順・制約の本文は **`skills/codex/register-approved/SKILL.md`** と同一である。
+**「HITL 済みのみ」の前提は codex 版冒頭にあり、`skills/codex/register-approved/SKILL.md` を必ず読む。**

@@ -5,6 +5,8 @@ description: ソースファイルを power-word CLI の convert で AI 可読�
 
 # convert-source
 
+> **パイプライン上の位置**: このあと **extract-powerwords → `review-candidates`（HITL：人が登録する語を承認）→ `register-approved`** と続く。**HITL を経ずに `register` しない**（[skills/README.md](../../../skills/README.md)）。
+
 ## 目的
 
 申請書・研究計画書などのソースファイルを、CLI の正規コマンド `convert` 経由で AI 可読テキストへ変換する。抽出やカテゴリ判断は行わない。

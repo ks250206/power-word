@@ -1,17 +1,19 @@
 ---
 name: register-approved
-description: 承認済み候補を JSON にし、pw register / embed を順に呼ぶ。
+description: 【HITL最終OK後のみ】review-candidatesで確定したJSONをregister/embed。
 ---
 
 # register-approved
 
+> **前提（必読）**: 入力は **`review-candidates` で「第 2 確認（最終・登録してよいか）」まで得た JSON** のみ。軽量リストの段階や、最終 OK 前の JSON をそのまま流してはならない（[skills/README.md](../../../skills/README.md)）。
+
 ## 目的
 
-HITL で承認された候補だけを、[functional-design.md](../../../docs/functional-design.md) の `pw register --input` 契約に合わせた JSON にし、CLI で登録・埋め込みする。
+ユーザーが**最終確認で OK した** JSON をそのまま CLI に渡し、登録・埋め込みする。
 
 ## 手順
 
-1. 承認済み候補ごとに JSON を組み立てる（`source_document_id` は `convert` 結果と一致させる）。
+1. 最終 OK 済みの JSON をそのまま使う（`source_document_id` は `convert` 結果と一致させる）。
 2. `pnpm run pw -- register --input <path>` または `register-batch` を実行する。
 3. ベクトル検索を使う場合は、対象エントリについて `pnpm run pw -- embed --entry-id <id>` または `embed-all` を実行する。
 

@@ -19,6 +19,7 @@
 | 検索 | `pw search hybrid-rerank "<query>"` | `[--json] [--no-expand]` |
 | 参照 | `pw show <entry-id>` | `[--json]` |
 | 参照 | `pw similar <entry-id>` | `[--json]` |
+| 統計 | `pw stats` | カテゴリ別件数。先頭に `PW_ROOT` / DB パス。`[--json]` |
 | DB | `pw db doctor` | JSON |
 | DB | `pw db stats` | JSON |
 

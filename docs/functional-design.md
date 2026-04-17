@@ -40,10 +40,10 @@
 
 1. skill が source ファイルを受け取る。
 2. skill が `pw convert <file>` を呼び、AI 可読テキストを `tmp/converted/` に保存する。
-3. skill が変換済みテキストから候補を抽出する。
-4. skill がカテゴリ、意味、例文 5 件を生成する。
-5. 人間が候補を確認し、登録可否を判断する。
-6. skill が承認済み候補を JSON 化して `pw register` または `pw register-batch` に渡す。
+3. skill が変換済みテキストから**複数の**候補を**軽量リスト**として示す（この時点で登録用フル JSON にしない）。
+4. 人間がリストを見て、どの候補を詳細化するか指示する（**HITL 第 1 確認**）。
+5. skill が指示に従い各候補についてカテゴリ、意味、例文 5 件を含む**登録用 JSON** を組み立て、人間が**登録してよいか最終確認**する（**HITL 第 2 確認**。CLI は対話しない）。
+6. skill が**最終 OK 済み**候補のみを `pw register` または `pw register-batch` に渡す。
 7. skill が `pw embed` または `pw embed-all` を呼ぶ。
 8. 人間または skill が `pw search ...` / `pw show` / `pw similar` を使う。
 
@@ -174,6 +174,14 @@
 * 入力は 1 entry の JSON のみを受ける。
 * `source_document_id` を必須とする。
 * 複数件は `pw register-batch --input <json>` を使う。
+
+### `pw stats [--json]`
+
+* 登録済み `powerword_entries` を **`category` ごとの件数**で集計する。カテゴリ名は昇順。
+* 参照するのは **現在の `PW_ROOT` に対応する `data/app.db`** のみ。別の `PW_ROOT` で登録したデータは別 DB のため、同じシェルで **`export PW_ROOT=...` を揃えて**から `stats` と `register` を使うこと。
+* 既定は人間向けテキスト。先頭に **`PW_ROOT` と SQLite ファイルの絶対パス**を出し、どの DB を見ているか分かるようにする。
+* `--json` 指定時は `by_category`、`total_entries` に加え **`pw_root`** と **`database_path`** を含む JSON を標準出力する。
+* エントリが 0 件でもエラーにせず、空の集計と `total_entries: 0` を返す。
 
 ### `pw similar <entry-id>`
 
