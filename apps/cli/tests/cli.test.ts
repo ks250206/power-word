@@ -2,7 +2,7 @@ import { mkdtempSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { beforeEach, describe, expect, it } from "vitest";
-import { mergeHybrid, runCli } from "../src/cli.js";
+import { extractLimit, mergeHybrid, runCli } from "../src/cli.js";
 
 function captureStdout(): { chunks: string[]; restore: () => void } {
   const chunks: string[] = [];
@@ -215,6 +215,83 @@ describe("pw cli", () => {
     expect(parsed.by_category.impact).toBe(1);
     expect(parsed.by_category.novelty).toBe(1);
     expect(parsed.pw_root.length).toBeGreaterThan(0);
+  });
+
+  it("parses --limit and rejects invalid values", () => {
+    expect(extractLimit(["--limit", "1", "--json"])).toEqual({
+      limit: 1,
+      rest: ["--json"],
+    });
+    expect(() => extractLimit(["--limit", "0"])).toThrow(/integer/);
+    expect(() => extractLimit(["--limit", "501"])).toThrow(/integer/);
+    expect(() => extractLimit(["--limit"])).toThrow();
+    expect(() => extractLimit(["--limit", "--json"])).toThrow();
+    expect(() => extractLimit(["--limit", "1", "--limit", "2"])).toThrow(
+      /duplicate/,
+    );
+  });
+
+  it("limits keyword search results with --limit", async () => {
+    const dir = mkdtempSync(path.join(tmpdir(), "pw-limit-"));
+    const source = path.join(dir, "sample.txt");
+    writeFileSync(source, "body");
+
+    const convertCapture = captureStdout();
+    await runCli(["convert", source]);
+    convertCapture.restore();
+    const convertResult = JSON.parse(convertCapture.chunks.join(""));
+
+    const fiveExamples = [
+      { context_type: "background", sentence: "背景文です。" },
+      { context_type: "significance", sentence: "意義文です。" },
+      { context_type: "novelty", sentence: "独自性文です。" },
+      { context_type: "methodology", sentence: "方法文です。" },
+      { context_type: "impact", sentence: "波及効果文です。" },
+    ];
+
+    const mkEntry = (category: string, term: string) => ({
+      source_document_id: convertResult.source_document_id,
+      term,
+      normalized_term: term,
+      category,
+      meaning_summary: "要約",
+      meaning_detailed: "詳細",
+      examples: fiveExamples,
+    });
+
+    const batchPath = path.join(dir, "batch.json");
+    writeFileSync(
+      batchPath,
+      JSON.stringify([
+        mkEntry("impact", "学術的波及効果"),
+        mkEntry("novelty", "独自の着想"),
+      ]),
+    );
+
+    const registerCapture = captureStdout();
+    await runCli(["register-batch", "--input", batchPath]);
+    registerCapture.restore();
+
+    const fullCapture = captureStdout();
+    const fullCode = await runCli(["search", "keyword", "要約", "--json"]);
+    fullCapture.restore();
+    expect(fullCode).toBe(0);
+    const fullRows = JSON.parse(fullCapture.chunks.join("")) as unknown[];
+    expect(fullRows).toHaveLength(2);
+
+    const limitedCapture = captureStdout();
+    const limitedCode = await runCli([
+      "search",
+      "keyword",
+      "要約",
+      "--json",
+      "--limit",
+      "1",
+    ]);
+    limitedCapture.restore();
+    expect(limitedCode).toBe(0);
+    const limitedRows = JSON.parse(limitedCapture.chunks.join("")) as unknown[];
+    expect(limitedRows).toHaveLength(1);
   });
 
   it("merges hybrid results by entry id", () => {

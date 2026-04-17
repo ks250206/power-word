@@ -140,6 +140,16 @@
 * `hybrid`: keyword と vector の候補を統合し、単純な統合スコアで再整列する。
 * `hybrid-rerank`: keyword と vector の候補を `hybrid` と同様に統合したうえで、`search_text` を文書とし Qwen3-Reranker（GGUF）で再順位付けする。ベクトル検索脚は既定でクエリ拡張モデル（`qmd-query-expansion-1.7B` の GGUF）から得た `vec:` 行を用いる。`--no-expand` で拡張をスキップし、元クエリと同じ脚にする。
 
+### 検索の件数 `--limit <n>`
+
+* `pw search keyword|vector|hybrid|hybrid-rerank` および `pw similar` に任意で **`--limit <n>`** を付けられる。`n` は **1 以上 500 以下の整数**とする。
+* **省略時の既定（後方互換）**:
+  * `keyword`: スコア順の**全件**（SQL に `LIMIT` を付けない）。
+  * `vector` / `similar`: Python バックエンドの既定 **10 件**。
+  * `hybrid` / `hybrid-rerank`: keyword 脚は全件、vector 脚は既定 10 件。マージ（および hybrid-rerank のリランク）**後**は件数を切らない。
+* **`--limit` を付けた場合**: 各脚で必要なら `n` 件に絞り、**最終的な並びの先頭 `n` 件**だけを返す（`hybrid` / `hybrid-rerank` はマージまたはリランク後にスライス）。
+* フラグの順序は `--json` / `--no-expand` と同様、クエリまたは entry-id の**後**に置く。
+
 ### 検索結果の最小出力
 
 * `entry_id`
@@ -187,6 +197,13 @@
 
 * 指定 entry の `search_text` ベクトル近傍を返す。
 * ベクトル未生成時は明示エラーを返す。
+* `[--limit <n>]` は上記「検索の件数」と同じ意味（省略時はバックエンド既定 10 件）。
+
+### `pw show <entry-id>`
+
+* 指定 ID の辞書エントリを **1 件**返す（検索結果のサマリではなく、登録内容の参照用）。
+* 既定は人間向けテキスト。`term` / `category` / `normalized_term` / `meaning_summary` / `meaning_detailed` / 例文一覧（`example_index`・`context_type`・`sentence`）を含む。
+* `--json` 時はオブジェクト 1 件を標準出力する。フィールド名は `entry_id`・`term`・`normalized_term`・`category`・`meaning_summary`・`meaning_detailed`・`examples`（配列）。`source_document_id` や `status` など DB 上のメタ列は含めない（v1 契約）。
 
 ### `pw embed --entry-id <id>` / `pw embed-all`
 
@@ -195,11 +212,12 @@
 * 既存埋め込みが同一モデルで存在する場合は再生成をスキップしてよい。
 * モデルが変わった場合は再生成対象とする。
 
-### `pw search hybrid-rerank <query> [--json] [--no-expand]`
+### `pw search hybrid-rerank <query> [--json] [--no-expand] [--limit <n>]`
 
 * `--no-expand` を付けない場合、ベクトル検索に使うクエリ文字列はクエリ拡張モデルの出力から `vec:` 行を抽出したものを用いる（抽出に失敗した場合はユーザー入力クエリにフォールバックする）。
 * `--no-expand` を付けた場合、ベクトル検索脚はユーザー入力クエリそのものとする。
 * リランク後の `score` は reranker のスカラーに置き換える。
+* `--limit` は上記「検索の件数」を参照。
 
 ## 未確定事項
 

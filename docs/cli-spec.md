@@ -13,12 +13,12 @@
 | 登録 | `pw register-batch --input <json>` | 配列 |
 | 埋め込み | `pw embed --entry-id <id>` | Python backend 経由 |
 | 埋め込み | `pw embed-all` | 同上 |
-| 検索 | `pw search keyword "<query>"` | `[--json]` |
-| 検索 | `pw search vector "<query>"` | `[--json]` |
-| 検索 | `pw search hybrid "<query>"` | `[--json]` |
-| 検索 | `pw search hybrid-rerank "<query>"` | `[--json] [--no-expand]` |
-| 参照 | `pw show <entry-id>` | `[--json]` |
-| 参照 | `pw similar <entry-id>` | `[--json]` |
+| 検索 | `pw search keyword "<query>"` | `[--json] [--limit <n>]`（1–500。省略時は全件） |
+| 検索 | `pw search vector "<query>"` | `[--json] [--limit <n>]`（省略時は既定 10 件） |
+| 検索 | `pw search hybrid "<query>"` | `[--json] [--limit <n>]` |
+| 検索 | `pw search hybrid-rerank "<query>"` | `[--json] [--no-expand] [--limit <n>]` |
+| 参照 | `pw show <entry-id>` | `[--json]`（1 エントリの全文。詳細は functional-design） |
+| 参照 | `pw similar <entry-id>` | `[--json] [--limit <n>]`（省略時は既定 10 件） |
 | 統計 | `pw stats` | カテゴリ別件数。先頭に `PW_ROOT` / DB パス。`[--json]` |
 | DB | `pw db doctor` | JSON |
 | DB | `pw db stats` | JSON |

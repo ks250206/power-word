@@ -187,11 +187,10 @@ export function registerEntry(
 export function keywordSearch(
   database: DatabaseSync,
   query: string,
+  limit?: number,
 ): SearchRow[] {
   const like = `%${query}%`;
-  return database
-    .prepare(
-      `SELECT
+  const base = `SELECT
         e.id AS entry_id,
         e.term,
         e.category,
@@ -214,21 +213,25 @@ export function keywordSearch(
         e.meaning_detailed LIKE ? OR
         e.search_text LIKE ?
       GROUP BY e.id, e.term, e.category, e.meaning_summary
-      ORDER BY score DESC, e.term ASC`,
-    )
-    .all(
-      like,
-      like,
-      like,
-      like,
-      like,
-      like,
-      like,
-      like,
-      like,
-      like,
-      like,
-    ) as SearchRow[];
+      ORDER BY score DESC, e.term ASC`;
+  const sql = limit === undefined ? base : `${base} LIMIT ?`;
+  const params: Array<string | number> = [
+    like,
+    like,
+    like,
+    like,
+    like,
+    like,
+    like,
+    like,
+    like,
+    like,
+    like,
+  ];
+  if (limit !== undefined) {
+    params.push(limit);
+  }
+  return database.prepare(sql).all(...params) as SearchRow[];
 }
 
 export function getEntry(

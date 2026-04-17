@@ -137,6 +137,8 @@ pnpm run pw -- register-batch --input ~/tmp/approved_entries.json
 pnpm run pw -- search keyword "波及"
 ```
 
+取得件数を抑えるときは `search` / `similar` に `--limit <n>`（1–500）。**エントリ ID で登録内容の全文**を見るときは `pnpm run pw -- show "<entry-id>"`（`--json` 可）。契約は [cli-spec.md](docs/cli-spec.md)。
+
 ### 7. （任意）カテゴリ別の件数を見る
 
 ```bash

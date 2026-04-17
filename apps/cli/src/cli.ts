@@ -25,8 +25,51 @@ import type {
   SearchRow,
 } from "./types.js";
 
+/** Upper bound for `--limit` (aligned with docs/functional-design.md). */
+const SEARCH_LIMIT_MAX = 500;
+
 function textFlag(args: string[]): boolean {
   return !args.includes("--json");
+}
+
+/** Strips `--limit <n>` from args; validates n is 1..SEARCH_LIMIT_MAX. */
+export function extractLimit(args: string[]): {
+  limit?: number;
+  rest: string[];
+} {
+  const rest: string[] = [];
+  let limit: number | undefined;
+  let sawLimit = false;
+  for (let i = 0; i < args.length; i++) {
+    if (args[i] === "--limit") {
+      if (sawLimit) {
+        throw new Error("duplicate --limit");
+      }
+      sawLimit = true;
+      const raw = args[i + 1];
+      if (raw === undefined || raw.startsWith("--")) {
+        throw new Error(
+          `usage: --limit <n> (integer 1–${String(SEARCH_LIMIT_MAX)})`,
+        );
+      }
+      const n = Number(raw);
+      if (
+        !Number.isFinite(n) ||
+        !Number.isInteger(n) ||
+        n < 1 ||
+        n > SEARCH_LIMIT_MAX
+      ) {
+        throw new Error(
+          `--limit must be an integer from 1 to ${String(SEARCH_LIMIT_MAX)}`,
+        );
+      }
+      limit = n;
+      i += 1;
+      continue;
+    }
+    rest.push(args[i]);
+  }
+  return { limit, rest };
 }
 
 function requireArgument(value: string | undefined, message: string): string {
@@ -133,12 +176,12 @@ function printUsage(): void {
       "  pw embed-all",
       "",
       "Search:",
-      '  pw search keyword "<query>" [--json]',
-      '  pw search vector "<query>" [--json]',
-      '  pw search hybrid "<query>" [--json]',
-      '  pw search hybrid-rerank "<query>" [--json] [--no-expand]',
+      `  pw search keyword "<query>" [--json] [--limit <n>]  (n: 1–${String(SEARCH_LIMIT_MAX)})`,
+      `  pw search vector "<query>" [--json] [--limit <n>]`,
+      `  pw search hybrid "<query>" [--json] [--limit <n>]`,
+      `  pw search hybrid-rerank "<query>" [--json] [--no-expand] [--limit <n>]`,
       "  pw show <entry-id> [--json]",
-      "  pw similar <entry-id> [--json]",
+      `  pw similar <entry-id> [--json] [--limit <n>]`,
       "",
       "Statistics:",
       "  pw stats [--json]",
@@ -248,10 +291,11 @@ export async function runCli(argv: string[]): Promise<number> {
     if (command === "search" && subcommand === "keyword") {
       const query = requireArgument(
         rest[0],
-        "usage: pw search keyword <query> [--json]",
+        "usage: pw search keyword <query> [--json] [--limit <n>]",
       );
-      const rows = keywordSearch(database, query);
-      if (textFlag(rest.slice(1))) {
+      const { limit, rest: flagArgs } = extractLimit(rest.slice(1));
+      const rows = keywordSearch(database, query, limit);
+      if (textFlag(flagArgs)) {
         process.stdout.write(`${renderSearchRows(rows)}\n`);
       } else {
         printJson(rows);
@@ -262,13 +306,15 @@ export async function runCli(argv: string[]): Promise<number> {
     if (command === "search" && subcommand === "vector") {
       const query = requireArgument(
         rest[0],
-        "usage: pw search vector <query> [--json]",
+        "usage: pw search vector <query> [--json] [--limit <n>]",
       );
-      const response = runPythonBackendJson<BackendSearchResponse>([
-        "vector-search",
-        query,
-      ]);
-      if (textFlag(rest.slice(1))) {
+      const { limit, rest: flagArgs } = extractLimit(rest.slice(1));
+      const vectorArgs =
+        limit === undefined
+          ? ["vector-search", query]
+          : ["vector-search", query, String(limit)];
+      const response = runPythonBackendJson<BackendSearchResponse>(vectorArgs);
+      if (textFlag(flagArgs)) {
         process.stdout.write(`${renderSearchRows(response.results)}\n`);
       } else {
         printJson(response.results);
@@ -279,15 +325,21 @@ export async function runCli(argv: string[]): Promise<number> {
     if (command === "search" && subcommand === "hybrid") {
       const query = requireArgument(
         rest[0],
-        "usage: pw search hybrid <query> [--json]",
+        "usage: pw search hybrid <query> [--json] [--limit <n>]",
       );
-      const keywordRows = keywordSearch(database, query);
-      const vectorResponse = runPythonBackendJson<BackendSearchResponse>([
-        "vector-search",
-        query,
-      ]);
-      const merged = mergeHybrid(keywordRows, vectorResponse.results);
-      if (textFlag(rest.slice(1))) {
+      const { limit, rest: flagArgs } = extractLimit(rest.slice(1));
+      const keywordRows = keywordSearch(database, query, limit);
+      const vectorArgs =
+        limit === undefined
+          ? ["vector-search", query]
+          : ["vector-search", query, String(limit)];
+      const vectorResponse =
+        runPythonBackendJson<BackendSearchResponse>(vectorArgs);
+      let merged = mergeHybrid(keywordRows, vectorResponse.results);
+      if (limit !== undefined) {
+        merged = merged.slice(0, limit);
+      }
+      if (textFlag(flagArgs)) {
         process.stdout.write(`${renderSearchRows(merged)}\n`);
       } else {
         printJson(merged);
@@ -298,9 +350,9 @@ export async function runCli(argv: string[]): Promise<number> {
     if (command === "search" && subcommand === "hybrid-rerank") {
       const query = requireArgument(
         rest[0],
-        "usage: pw search hybrid-rerank <query> [--json] [--no-expand]",
+        "usage: pw search hybrid-rerank <query> [--json] [--no-expand] [--limit <n>]",
       );
-      const tail = rest.slice(1);
+      const { limit, rest: tail } = extractLimit(rest.slice(1));
       const noExpand = tail.includes("--no-expand");
       let vectorQuery = query;
       if (!noExpand) {
@@ -310,17 +362,22 @@ export async function runCli(argv: string[]): Promise<number> {
         ]);
         vectorQuery = expanded.vec_query;
       }
-      const keywordRows = keywordSearch(database, query);
-      const vectorResponse = runPythonBackendJson<BackendSearchResponse>([
-        "vector-search",
-        vectorQuery,
-      ]);
-      const merged = mergeHybrid(keywordRows, vectorResponse.results);
+      const keywordRows = keywordSearch(database, query, limit);
+      const vectorArgs =
+        limit === undefined
+          ? ["vector-search", vectorQuery]
+          : ["vector-search", vectorQuery, String(limit)];
+      const vectorResponse =
+        runPythonBackendJson<BackendSearchResponse>(vectorArgs);
+      let merged = mergeHybrid(keywordRows, vectorResponse.results);
       const reranked = runPythonBackendJsonWithStdin<RerankResponse>(
         ["rerank"],
         JSON.stringify({ query, candidates: merged }),
       );
-      const rows = reranked.results;
+      let rows = reranked.results;
+      if (limit !== undefined) {
+        rows = rows.slice(0, limit);
+      }
       const jsonArgs = tail.filter((flag) => flag !== "--no-expand");
       if (textFlag(jsonArgs)) {
         process.stdout.write(`${renderSearchRows(rows)}\n`);
@@ -363,13 +420,15 @@ export async function runCli(argv: string[]): Promise<number> {
     if (command === "similar") {
       const entryId = requireArgument(
         subcommand,
-        "usage: pw similar <entry-id> [--json]",
+        "usage: pw similar <entry-id> [--json] [--limit <n>]",
       );
-      const response = runPythonBackendJson<BackendSearchResponse>([
-        "similar",
-        entryId,
-      ]);
-      if (textFlag(rest)) {
+      const { limit, rest: flagArgs } = extractLimit(rest);
+      const similarArgs =
+        limit === undefined
+          ? ["similar", entryId]
+          : ["similar", entryId, String(limit)];
+      const response = runPythonBackendJson<BackendSearchResponse>(similarArgs);
+      if (textFlag(flagArgs)) {
         process.stdout.write(`${renderSearchRows(response.results)}\n`);
       } else {
         printJson(response.results);
