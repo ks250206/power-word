@@ -27,6 +27,26 @@ describe("pw cli", () => {
     process.env.PW_ROOT = root;
   });
 
+  it("prints usage for --help", async () => {
+    const capture = captureStdout();
+    const code = await runCli(["--help"]);
+    capture.restore();
+
+    expect(code).toBe(0);
+    const out = capture.chunks.join("");
+    expect(out).toContain("pw convert");
+    expect(out).toContain("pw search keyword");
+  });
+
+  it("prints usage when argv contains pnpm-style separator before --help", async () => {
+    const capture = captureStdout();
+    const code = await runCli(["--", "--help"]);
+    capture.restore();
+
+    expect(code).toBe(0);
+    expect(capture.chunks.join("")).toContain("pw convert");
+  });
+
   it("converts text files and returns metadata", async () => {
     const dir = mkdtempSync(path.join(tmpdir(), "pw-convert-"));
     const input = path.join(dir, "sample.txt");

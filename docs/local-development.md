@@ -7,28 +7,67 @@
 ## 前提
 
 * Nix を使う場合は、この文書に導入手順と開発シェルの入り方を追記する。
-* `just` を開発コマンドの入口にする。
 * TypeScript は `pnpm`、Python は `uv` を使う。
+* **現状のリポジトリには `justfile` が無い。** 日常のコマンドはルートで `pnpm` スクリプトを使う（`pnpm fmt` / `pnpm lint` / `pnpm test` など）。`just` を導入する場合は、この文書と README の記述をあわせて更新する。
+
+## 最短の利用フロー（手元）
+
+リポジトリルートをカレントにした状態での例。ビルド後は `pnpm run pw -- <args>` を使う（開発時は `pnpm --filter @power-word/cli dev -- <args>` に置き換えてもよい）。`pnpm exec` を使う場合は `pnpm exec -- pw <args>` とする（`exec` の直後の `--` が重要）。
+
+1. **依存の導入とビルド**
+
+   ```bash
+   pnpm install
+   cd py && uv sync && cd ..
+   pnpm build
+   ```
+
+2. **試用用のソースファイルを用意**（例: `~/tmp/sample.txt` に数行のテキスト）。
+
+3. **変換**（stdout に JSON。`source_document_id` と `converted_text_path` を控える）
+
+   ```bash
+   pnpm run pw -- convert ~/tmp/sample.txt
+   ```
+
+4. **登録用 JSON を作成**（1 エントリの形・必須フィールドは [functional-design.md](functional-design.md) の `pw register --input` とカテゴリ定義に従う）。`source_document_id` には手順 3 の値を入れる。
+
+5. **登録**
+
+   ```bash
+   pnpm run pw -- register --input /path/to/entry.json
+   ```
+
+6. **キーワード検索**（埋め込みなしで試せる）
+
+   ```bash
+   pnpm run pw -- search keyword "検索語"
+   ```
+
+7. **ベクトル検索・hybrid・similar** を使う場合は、対象エントリの **`pw embed --entry-id <id>`**（または `embed-all`）が必要。初回は埋め込み GGUF のダウンロードに時間とディスクを要する。
+
+8. **`hybrid-rerank`** はクエリ拡張・リランク・埋め込みを伴う。初回は複数の GGUF 取得と実行時間に注意（概要は [architecture.md](architecture.md)・[glossary.md](glossary.md)）。
+
+`PW_ROOT` を設定しない場合、データはリポジトリ直下の `data/`・`tmp/` に作られる。別ディレクトリで試す場合は `export PW_ROOT=/path/to/dir` とする。
 
 ## 初期セットアップ方針
 
 初回 bootstrap では TypeScript CLI と Python backend を分けて管理する。
 
-1. 開発シェル起動方法
+1. 開発シェル起動方法（Nix 等を使う場合）
 2. ルートでの `pnpm install` 手順
 3. `py/` 配下での `uv sync` 手順
 4. sqlite-vss とローカルモデルの配置方法
-5. `just help` で確認できる日常コマンド一覧
+5. ルートの `pnpm` スクリプト一覧（`package.json` の `scripts`）
 
-## 日常コマンドの想定
+## 日常コマンド（現状）
 
 ```bash
 pnpm install
 cd py && uv sync
-just help
-just fmt
-just lint
-just test
+pnpm fmt
+pnpm lint
+pnpm test
 ```
 
 ## 一時ファイル

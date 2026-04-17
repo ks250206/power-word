@@ -76,8 +76,54 @@ export function mergeHybrid(
   );
 }
 
+function printUsage(): void {
+  process.stdout.write(
+    [
+      "pw — power-word CLI",
+      "",
+      "Document / ingest:",
+      "  pw convert <file>",
+      "",
+      "Register:",
+      "  pw register --input <json>",
+      "  pw register-batch --input <json>",
+      "",
+      "Embedding:",
+      "  pw embed --entry-id <id>",
+      "  pw embed-all",
+      "",
+      "Search:",
+      '  pw search keyword "<query>" [--json]',
+      '  pw search vector "<query>" [--json]',
+      '  pw search hybrid "<query>" [--json]',
+      '  pw search hybrid-rerank "<query>" [--json] [--no-expand]',
+      "  pw show <entry-id> [--json]",
+      "  pw similar <entry-id> [--json]",
+      "",
+      "Database:",
+      "  pw db doctor",
+      "  pw db stats",
+      "",
+      "Options: many commands accept --json for machine-readable output.",
+      "See docs/functional-design.md for contracts.",
+    ].join("\n") + "\n",
+  );
+}
+
 export async function runCli(argv: string[]): Promise<number> {
-  const [command, subcommand, ...rest] = argv;
+  const args = argv.filter((arg) => arg !== "--");
+  const first = args[0];
+  if (
+    args.length === 0 ||
+    first === "--help" ||
+    first === "-h" ||
+    first === "help"
+  ) {
+    printUsage();
+    return 0;
+  }
+
+  const [command, subcommand, ...rest] = args;
   const database = openDatabase();
 
   try {
