@@ -1,0 +1,27 @@
+---
+name: search-powerwords
+description: 検索意図に応じて keyword / vector / hybrid / hybrid-rerank 等の pw search を使い分ける。
+---
+
+# search-powerwords
+
+## 目的
+
+利用者の質問に対し、キーワード一致・ベクトル類似・ハイブリッド・リランクのどれが適切か判断し、対応する `pw search` サブコマンドを実行する。結果を人間が読みやすい形で要約する。
+
+## 手順
+
+1. **キーワードで十分**なら `pnpm run pw -- search keyword "<query>"`。
+2. **意味的な近さ**が必要で埋め込み済みなら `search vector` または `search hybrid`。
+3. **クエリ拡張とリランク**が必要なら `search hybrid-rerank`（初回はモデル取得と時間に注意。概要は [architecture.md](../../../docs/architecture.md)）。
+4. 1 件の詳細は `pnpm run pw -- show <entry-id>`、類似エントリは `pw similar <entry-id>`。
+
+## 守ること
+
+* 検索は CLI 経由（DB を直接クエリしない）。
+* vector / hybrid 系は埋め込み未生成だと期待どおり動かない場合がある。事前に `embed` の要否を確認する。
+
+## 参照
+
+* [docs/skills-spec.md](../../../docs/skills-spec.md)
+* [docs/architecture.md](../../../docs/architecture.md)

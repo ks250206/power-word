@@ -26,6 +26,8 @@
 
 ### skills が担うこと
 
+各 skill のパスと制約の一覧は [skills-spec.md](skills-spec.md) を参照。
+
 * 変換済みテキストから候補を抽出する
 * カテゴリ、意味、例文 5 件を整える
 * HITL 用に候補を提示し、承認可否を整理する
@@ -55,14 +57,11 @@
 * `search keyword`
 * `search vector`
 * `search hybrid`
+* `search hybrid-rerank`
 * `show`
 * `similar`
 * `db doctor`
 * `db stats`
-
-以下は後続イテレーションで本実装する。
-
-* `search hybrid-rerank`
 
 ## 辞書エントリ要件
 

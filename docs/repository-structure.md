@@ -23,6 +23,7 @@ project-root/
   docs/
     functional-design.md
     architecture.md
+    skills-spec.md
     repository-structure.md
     development-guidelines.md
     local-development.md
@@ -74,7 +75,7 @@ Python 製の文書変換・ML backend を置く。
 
 ### `skills/`
 
-Codex / Claude Code 向けの運用 skill を置く。
+Codex / Claude Code 向けの運用 skill を置く。必須 5 件の `SKILL.md` は `skills/codex/<name>/` に置き、`skills/claude-code/<name>/` は同一内容への参照にとどめる。概要は [skills-spec.md](skills-spec.md)。
 
 ### `tmp/`
 

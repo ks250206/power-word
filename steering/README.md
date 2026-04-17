@@ -14,3 +14,4 @@
 | 06 | `vector-search-and-sqlite-vss` | completed | [steering/iterations/it-06-vector-search-and-sqlite-vss](iterations/it-06-vector-search-and-sqlite-vss) |
 | 07 | `hybrid-rerank-query-expansion-e2e` | completed | [steering/iterations/it-07-hybrid-rerank-query-expansion-e2e](iterations/it-07-hybrid-rerank-query-expansion-e2e) |
 | 08 | `ci-sqlite-vss-quality-gate` | completed | [steering/iterations/it-08-ci-sqlite-vss-quality-gate](iterations/it-08-ci-sqlite-vss-quality-gate) |
+| 09 | `skills-bootstrap` | completed | [steering/iterations/it-09-skills-bootstrap](iterations/it-09-skills-bootstrap) |
