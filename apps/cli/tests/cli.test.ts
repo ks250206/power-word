@@ -3,6 +3,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { beforeEach, describe, expect, it } from "vitest";
 import { AGENT_SKILL_NAMES } from "../src/agentSkills.js";
+import { openDatabase } from "../src/db.js";
 import { extractLimit, mergeHybrid, runCli } from "../src/cli.js";
 
 function writeMinimalRepoWithSkills(root: string): void {
@@ -316,6 +317,63 @@ describe("pw cli", () => {
     expect(limitedCode).toBe(0);
     const limitedRows = JSON.parse(limitedCapture.chunks.join("")) as unknown[];
     expect(limitedRows).toHaveLength(1);
+  });
+
+  it("db init --force recreates an empty database", async () => {
+    const database = openDatabase();
+    database.exec(`
+      INSERT INTO source_documents (
+        id, source_path, original_filename, checksum, converted_text_path,
+        imported_at, converter_name, converter_version
+      ) VALUES (
+        'src-1', '/tmp/source.txt', 'source.txt', 'abc', '/tmp/converted.txt',
+        '2026-01-01T00:00:00Z', 'test', '1'
+      );
+      INSERT INTO powerword_entries (
+        id, term, normalized_term, category, meaning_summary, meaning_detailed,
+        search_text, source_document_id, status, created_at, updated_at
+      ) VALUES (
+        'entry-1', '語', '語', 'impact', '要約', '詳細',
+        '語 要約 詳細', 'src-1', 'active',
+        '2026-01-01T00:00:00Z', '2026-01-01T00:00:00Z'
+      );
+    `);
+    database.close();
+
+    const capture = captureStdout();
+    const code = await runCli(["db", "init", "--force"]);
+    capture.restore();
+
+    expect(code).toBe(0);
+    const result = JSON.parse(capture.chunks.join("")) as {
+      status: string;
+      removed_existing: boolean;
+      stats: {
+        source_documents: number;
+        powerword_entries: number;
+        powerword_examples: number;
+        powerword_embeddings: number;
+      };
+    };
+    expect(result.status).toBe("ok");
+    expect(result.removed_existing).toBe(true);
+    expect(result.stats).toEqual({
+      source_documents: 0,
+      powerword_entries: 0,
+      powerword_examples: 0,
+      powerword_embeddings: 0,
+    });
+  });
+
+  it("db init requires --force", async () => {
+    const capture = captureStdout();
+    const code = await runCli(["db", "init"]);
+    capture.restore();
+
+    expect(code).toBe(1);
+    expect(JSON.parse(capture.chunks.join("")).message).toContain(
+      "usage: pw db init --force",
+    );
   });
 
   it("merges hybrid results by entry id with normalized weighted scores", () => {

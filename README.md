@@ -84,6 +84,7 @@ pnpm exec -- pw search hybrid-rerank "<query>"
 pnpm exec -- pw show <entry-id>
 pnpm exec -- pw similar <entry-id>
 pnpm exec -- pw stats
+pnpm exec -- pw db init --force
 pnpm exec -- pw db doctor
 pnpm exec -- pw db stats
 ```

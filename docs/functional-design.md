@@ -248,6 +248,13 @@
 * 既定は人間向けテキスト。`term` / `category` / `normalized_term` / `meaning_summary` / `meaning_detailed` / 例文一覧（`example_index`・`context_type`・`sentence`）を含む。
 * `--json` 時はオブジェクト 1 件を標準出力する。フィールド名は `entry_id`・`term`・`normalized_term`・`category`・`meaning_summary`・`meaning_detailed`・`examples`（配列）。`source_document_id` や `status` など DB 上のメタ列は含めない（v1 契約）。
 
+### `pw db init --force`
+
+* **破壊的コマンド**。現在の `PW_ROOT` に対応する `data/app.db` を削除し、空のスキーマを再作成する。
+* 誤実行を避けるため、**`--force` 必須**とする。
+* 標準出力は JSON とし、`database_path`、`removed_existing`、初期化後の `stats` を返す。
+* `tmp/` やモデルキャッシュは消さない。対象は SQLite DB ファイルのみ。
+
 ### `pw skills link` / `pw skills unlink` / `pw skills status [--agent <claude|codex|all>] [--json]`
 
 * **SQLite や `PW_ROOT` のデータベースには触れない**。リポジトリルート（`py/src/power_word_backend.py` から辿れるディレクトリ）を基準に、[skills-spec.md](skills-spec.md) の必須 5 skill について、**`skills/claude-code/<name>` → `.claude/skills/<name>`** および **`skills/codex/<name>` → `.agents/skills/<name>`** へ **ディレクトリのシンボリックリンク**を作成・削除する。

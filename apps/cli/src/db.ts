@@ -1,4 +1,4 @@
-import { mkdirSync } from "node:fs";
+import { existsSync, mkdirSync, rmSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import { randomUUID } from "node:crypto";
 import { dataDir, dbPath } from "./paths.js";
@@ -62,6 +62,30 @@ export function openDatabase(): DatabaseSync {
     CREATE INDEX IF NOT EXISTS idx_entries_search_text ON powerword_entries(search_text);
   `);
   return database;
+}
+
+export function resetDatabase(): {
+  status: "ok";
+  database_path: string;
+  removed_existing: boolean;
+  stats: ReturnType<typeof dbStats>;
+} {
+  const target = dbPath();
+  const removedExisting = existsSync(target);
+  if (removedExisting) {
+    rmSync(target);
+  }
+  const database = openDatabase();
+  try {
+    return {
+      status: "ok",
+      database_path: target,
+      removed_existing: removedExisting,
+      stats: dbStats(database),
+    };
+  } finally {
+    database.close();
+  }
 }
 
 export function insertSourceDocument(

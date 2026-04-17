@@ -2,6 +2,7 @@ import path from "node:path";
 import type { DatabaseSync } from "node:sqlite";
 import {
   dbDoctor,
+  resetDatabase,
   dbStats,
   getEntry,
   insertSourceDocument,
@@ -232,6 +233,7 @@ function printUsage(): void {
       "  pw skills status [--agent claude|codex|all] [--json]",
       "",
       "Database:",
+      "  pw db init --force",
       "  pw db doctor",
       "  pw db stats",
       "",
@@ -453,7 +455,8 @@ export async function runCli(argv: string[]): Promise<number> {
     return runAgentSkillsCli(subcommand, rest);
   }
 
-  let database: DatabaseSync | null = openDatabase();
+  let database: DatabaseSync | null =
+    command === "db" && subcommand === "init" ? null : openDatabase();
 
   try {
     if (command === "convert") {
@@ -772,6 +775,14 @@ export async function runCli(argv: string[]): Promise<number> {
 
     if (command === "db" && subcommand === "doctor") {
       printJson(dbDoctor(database!));
+      return 0;
+    }
+
+    if (command === "db" && subcommand === "init") {
+      if (rest.length !== 1 || rest[0] !== "--force") {
+        throw new Error("usage: pw db init --force");
+      }
+      printJson(resetDatabase());
       return 0;
     }
 

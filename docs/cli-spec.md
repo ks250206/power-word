@@ -20,6 +20,7 @@
 | 参照 | `pw show <entry-id>` | `[--json]`（1 エントリの全文。詳細は functional-design） |
 | 参照 | `pw similar <entry-id>` | `[--json] [--limit <n>]`（省略時は既定 10 件） |
 | 統計 | `pw stats` | カテゴリ別件数。先頭に `PW_ROOT` / DB パス。`[--json]` |
+| DB | `pw db init --force` | 既存 SQLite を削除して空スキーマで再初期化（JSON） |
 | DB | `pw db doctor` | JSON |
 | DB | `pw db stats` | JSON |
 | エージェント | `pw skills link [--agent <claude\|codex\|all>]` | 必須 5 skill のシンボリックリンク作成（DB 不使用） |
