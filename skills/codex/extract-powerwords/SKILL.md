@@ -22,7 +22,7 @@ description: 【軽量リストのみ】候補の抽出。フルJSONはユーザ
 
 * 抽出の直後に `register` しない。
 * いきなりフル JSON を作ってユーザーに提示しない（**必ず軽量リスト → ユーザー確認**を先にする）。
-* 必要なら `pnpm run pw -- search keyword "..."` で既存語を確認する。
+* 必要なら `pnpm exec -- pw search keyword "..."` で既存語を確認する。
 
 ## 参照
 

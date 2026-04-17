@@ -50,7 +50,7 @@ README の「実運用の流れ」と同じく、**軽量リストへの第 1 �
 
 * **承認前に `register` してはならない**（人間の HITL を挟む）。
 * **DB を直接更新してはならない**（SQLite を手編集しない）。
-* **CLI を正規の操作経路として用いる**（`pw` / `pnpm run pw --`）。
+* **CLI を正規の操作経路として用いる**（`pw` / `pnpm exec -- pw`。ルートでは `pnpm run pw --` でもよいが先頭に pnpm の行が出る）。
 * **重複登録ルール**は [functional-design.md](functional-design.md) および `pw register` の契約に従う。
 
 ## 各 skill の責務と CLI 対応
@@ -58,7 +58,7 @@ README の「実運用の流れ」と同じく、**軽量リストへの第 1 �
 ### convert-source
 
 * **責務**: ソースファイルを CLI の `convert` に渡し、得られた AI 可読テキストを作業用に保存する（通常は `tmp/converted/`。`PW_ROOT` 利用時はその配下）。
-* **呼ぶ CLI**: `pw convert <file>`（ルートからは `pnpm run pw -- convert <file>` 等。手順は [local-development.md](local-development.md)）。
+* **呼ぶ CLI**: `pw convert <file>`（ルートからは `pnpm exec -- pw convert <file>` 等。手順は [local-development.md](local-development.md)）。
 * **参照**: [functional-design.md](functional-design.md) の「基本フロー」。
 
 ### extract-powerwords

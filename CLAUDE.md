@@ -29,9 +29,9 @@
 ビルド後、リポジトリルートで:
 
 ```bash
-pnpm run pw -- convert <file>
-pnpm run pw -- register --input <json>
-pnpm run pw -- search keyword "<query>"
+pnpm exec -- pw convert <file>
+pnpm exec -- pw register --input <json>
+pnpm exec -- pw search keyword "<query>"
 ```
 
 手順の全体像は [docs/local-development.md](docs/local-development.md)。

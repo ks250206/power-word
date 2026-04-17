@@ -13,10 +13,10 @@ description: 検索意図に応じて keyword / vector / hybrid / hybrid-rerank 
 
 ## 手順
 
-1. **キーワードで十分**なら `pnpm run pw -- search keyword "<query>"`。
+1. **キーワードで十分**なら `pnpm exec -- pw search keyword "<query>"`。
 2. **意味的な近さ**が必要で埋め込み済みなら `search vector` または `search hybrid`。
 3. **クエリ拡張とリランク**が必要なら `search hybrid-rerank`（初回はモデル取得と時間に注意。概要は [architecture.md](../../../docs/architecture.md)）。
-4. 1 件の詳細は `pnpm run pw -- show <entry-id>`、類似エントリは `pw similar <entry-id>`。
+4. 1 件の詳細は `pnpm exec -- pw show <entry-id>`、類似エントリは `pw similar <entry-id>`。
 
 ## 守ること
 

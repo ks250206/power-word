@@ -43,16 +43,16 @@ cd py && uv sync && cd ..
 pnpm build
 ```
 
-以降、コマンド例では **`pnpm run pw -- …`** で統一します（ビルド済み CLI を起動する）。開発中にビルドを省略する場合は `pnpm --filter @power-word/cli dev -- …` に置き換えても構いません。
+以降、コマンド例では **`pnpm exec -- pw …`** で統一します（ビルド済み CLI を起動する。従来の **`pnpm run pw -- …`** だと先頭に `> power-word@ …` が出るため、見栄えのよい exec を推奨）。開発中にビルドを省略する場合は `pnpm --filter @power-word/cli dev -- …` に置き換えても構いません。
 
 ## `pw` の起動の仕方
 
 | 状況 | 例 |
 | --- | --- |
-| 通常（おすすめ） | `pnpm run pw -- --help` |
-| `pnpm exec` を使う場合 | `pnpm exec -- pw --help`（`exec` の直後の `--` が重要） |
+| 通常（おすすめ） | `pnpm exec -- pw --help`（`exec` の直後の `--` が重要） |
+| `pnpm run` のまま使う | `pnpm run -s pw -- --help`（`-s` で pnpm のスクリプト行を出さない） |
 
-`pnpm exec pw -- --help` だけでは引数が意図どおり渡らないことがあります。迷ったら **`pnpm run pw -- <サブコマンド>`** にしてください。
+`pnpm exec pw --help` のように **`exec` と `pw` の間に `--` が無い**と、引数が意図どおり渡らないことがあります。迷ったら上表のどちらかにしてください。
 
 ## データの置き場（`PW_ROOT`）
 
@@ -80,7 +80,7 @@ flowchart LR
 ### 2. 文書を変換する
 
 ```bash
-pnpm run pw -- convert ~/tmp/sample.txt
+pnpm exec -- pw convert ~/tmp/sample.txt
 ```
 
 標準出力に **JSON** が出ます。ここで **`source_document_id`**（と `converted_text_path`）をメモします。次の登録で `source_document_id` が必須です。
@@ -118,7 +118,7 @@ pnpm run pw -- convert ~/tmp/sample.txt
 ### 4. 辞書に登録する
 
 ```bash
-pnpm run pw -- register --input ~/tmp/entry.json
+pnpm exec -- pw register --input ~/tmp/entry.json
 ```
 
 成功すると JSON で `status: "created"` と **`entry_id`** などに加え、**`embedding`**（`pw embed` 相当の結果）が付きます（`show` などで使う ID は同じ）。同じ `normalized_term` が既にある場合は `skipped_duplicate` になり、既存の `entry_id` が返ることがあります（[functional-design.md](docs/functional-design.md) の登録ポリシー）。
@@ -128,7 +128,7 @@ pnpm run pw -- register --input ~/tmp/entry.json
 承認済み候補が複数あるときは、**JSON 配列**を `register-batch` に渡します（各要素の形は手順 3 と同じ）。
 
 ```bash
-pnpm run pw -- register-batch --input ~/tmp/approved_entries.json
+pnpm exec -- pw register-batch --input ~/tmp/approved_entries.json
 ```
 
 stdout は `{ "results": [ ... ], "embedding": { ... } }` と、**登録結果とまとめた埋め込み**が返ります（`functional-design`）。
@@ -136,16 +136,16 @@ stdout は `{ "results": [ ... ], "embedding": { ... } }` と、**登録結果�
 ### 6. キーワードで検索する（埋め込み不要）
 
 ```bash
-pnpm run pw -- search keyword "波及"
+pnpm exec -- pw search keyword "波及"
 ```
 
-取得件数を抑えるときは `search` / `similar` に `--limit <n>`（1–500）。**エントリ ID で登録内容の全文**を見るときは `pnpm run pw -- show "<entry-id>"`（`--json` 可）。契約は [cli-spec.md](docs/cli-spec.md)。
+取得件数を抑えるときは `search` / `similar` に `--limit <n>`（1–500）。**エントリ ID で登録内容の全文**を見るときは `pnpm exec -- pw show "<entry-id>"`（`--json` 可）。契約は [cli-spec.md](docs/cli-spec.md)。
 
 ### 7. （任意）カテゴリ別の件数を見る
 
 ```bash
-pnpm run pw -- stats
-pnpm run pw -- stats --json
+pnpm exec -- pw stats
+pnpm exec -- pw stats --json
 ```
 
 出力の先頭に **`PW_ROOT` とデータベースファイルのパス**が出ます。ここが `register` したときと違うと、件数は **0** のままです（例: 一時ディレクトリを `PW_ROOT` にして試したあと、シェルを開き直して **未設定の `PW_ROOT`** で `stats` した場合）。同じ登録を見るには **`export PW_ROOT=...` を登録時と同じにしてから** `stats` してください。
@@ -155,8 +155,8 @@ pnpm run pw -- stats --json
 **`register` / `register-batch` 成功時に CLI が自動でベクトル化**するため、手順 4・5 の直後にすぐ `search vector` / `search hybrid` を試せます。初回は `data/models/` へ埋め込み用 GGUF が自動取得されます。**キーワード検索**は文字列の一致に近い挙動、**ベクトル検索**は埋め込み済みだけが対象なので、未埋め込みの旧データだけ keyword では出るが vector では出ない、ということがあります（[functional-design.md](docs/functional-design.md)）。取りこぼしや再生成には **`pw embed`** / **`pw embed-all`** を使います。
 
 ```bash
-pnpm run pw -- search vector "問い合わせ文"
-pnpm run pw -- search hybrid "問い合わせ文"
+pnpm exec -- pw search vector "問い合わせ文"
+pnpm exec -- pw search hybrid "問い合わせ文"
 ```
 
 `hybrid-rerank` はクエリ拡張とリランクも伴い、**さらに時間とディスクを使います**。概要は [architecture.md](docs/architecture.md) を参照してください。

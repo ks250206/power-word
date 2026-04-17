@@ -14,8 +14,8 @@ description: 【HITL最終OK後のみ】review-candidatesで確定したJSONをr
 ## 手順
 
 1. 最終 OK 済みの JSON をそのまま使う（`source_document_id` は `convert` 結果と一致させる）。
-2. `pnpm run pw -- register --input <path>` または `register-batch` を実行する。stdout の JSON に **`embedding`** が含まれ、ベクトルが `powerword_embeddings` / vss に入る。
-3. 埋め込みが失敗した・旧データのバックフィルが必要な場合のみ、`pnpm run pw -- embed --entry-id <id>` または `embed-all` を追加で実行する。
+2. `pnpm exec -- pw register --input <path>` または `register-batch` を実行する。stdout の JSON に **`embedding`** が含まれ、ベクトルが `powerword_embeddings` / vss に入る。
+3. 埋め込みが失敗した・旧データのバックフィルが必要な場合のみ、`pnpm exec -- pw embed --entry-id <id>` または `embed-all` を追加で実行する。
 
 ## 守ること
 

@@ -12,7 +12,7 @@
 
 ## 最短の利用フロー（手元）
 
-リポジトリルートをカレントにした状態での例。ビルド後は `pnpm run pw -- <args>` を使う（開発時は `pnpm --filter @power-word/cli dev -- <args>` に置き換えてもよい）。`pnpm exec` を使う場合は `pnpm exec -- pw <args>` とする（`exec` の直後の `--` が重要）。
+リポジトリルートをカレントにした状態での例。ビルド後は **`pnpm exec -- pw <args>`** を使う（`exec` の直後の `--` が重要）。**`pnpm run pw -- <args>`** でもよいが、先頭に `> power-word@ …` が出るので、見栄えを揃えたいときは exec か **`pnpm run -s pw -- <args>`**。開発時は `pnpm --filter @power-word/cli dev -- <args>` に置き換えてもよい。
 
 1. **依存の導入とビルド**
 
@@ -29,7 +29,7 @@
 3. **変換**（stdout に JSON。`source_document_id` と `converted_text_path` を控える）
 
    ```bash
-   pnpm run pw -- convert ~/tmp/sample.txt
+   pnpm exec -- pw convert ~/tmp/sample.txt
    ```
 
 4. **登録用 JSON を作成**（1 エントリの形・必須フィールドは [functional-design.md](functional-design.md) の `pw register --input` とカテゴリ定義に従う）。`source_document_id` には手順 3 の値を入れる。
@@ -37,13 +37,13 @@
 5. **登録**
 
    ```bash
-   pnpm run pw -- register --input /path/to/entry.json
+   pnpm exec -- pw register --input /path/to/entry.json
    ```
 
 6. **キーワード検索**（埋め込みなしで試せる）
 
    ```bash
-   pnpm run pw -- search keyword "検索語"
+   pnpm exec -- pw search keyword "検索語"
    ```
 
 7. **ベクトル検索・hybrid・similar** を使う場合は、対象エントリの **`pw embed --entry-id <id>`**（または `embed-all`）が必要。初回は埋め込み GGUF のダウンロードに時間とディスクを要する。
