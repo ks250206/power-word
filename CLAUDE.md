@@ -13,7 +13,7 @@
 2. `extract-powerwords`: 変換テキストから**複数候補の軽量リスト**を出す（CLI 外）。**いきなりフル JSON にしない。**
 3. **HITL（第 1）**: ユーザーに「候補の値がある。どれを詳細化して登録に進めるか」を確認し、返答を待つ。
 4. `review-candidates`: 指示に従い**登録用 JSON を組み立て**、**HITL（第 2）**で「この内容で register してよいか」最終確認。**最終 OK まで register しない。**
-5. `register-approved`: **最終 OK 済み** JSON だけを `pw register` / **`register-batch`** → 必要に応じ `pw embed`。
+5. `register-approved`: **最終 OK 済み** JSON だけを `pw register` / **`register-batch`**（**成功時に CLI が自動で埋め込み**。補助で `pw embed` / `embed-all`）。
 6. `search-powerwords`: `search keyword` / `vector` / `hybrid` / `hybrid-rerank` 等を用途で選択。
 
 詳細・制約の SSOT は [docs/skills-spec.md](docs/skills-spec.md) と [docs/functional-design.md](docs/functional-design.md)。

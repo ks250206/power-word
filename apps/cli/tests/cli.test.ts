@@ -99,7 +99,13 @@ describe("pw cli", () => {
     registerCapture.restore();
 
     expect(registerCode).toBe(0);
-    expect(JSON.parse(registerCapture.chunks.join("")).status).toBe("created");
+    const registered = JSON.parse(registerCapture.chunks.join("")) as {
+      status: string;
+      embedding: { status: string };
+    };
+    expect(registered.status).toBe("created");
+    expect(registered.embedding).toBeDefined();
+    expect(registered.embedding.status).toMatch(/embedded|skipped_existing/);
 
     const searchCapture = captureStdout();
     const searchCode = await runCli(["search", "keyword", "波及"]);

@@ -121,7 +121,7 @@ pnpm run pw -- convert ~/tmp/sample.txt
 pnpm run pw -- register --input ~/tmp/entry.json
 ```
 
-成功すると JSON で `status: "created"` と **`entry_id`** などが返ります（後から `embed` や `show` で使う ID）。同じ `normalized_term` が既にある場合は `skipped_duplicate` になり、既存の `entry_id` が返ることがあります（[functional-design.md](docs/functional-design.md) の登録ポリシー）。
+成功すると JSON で `status: "created"` と **`entry_id`** などに加え、**`embedding`**（`pw embed` 相当の結果）が付きます（`show` などで使う ID は同じ）。同じ `normalized_term` が既にある場合は `skipped_duplicate` になり、既存の `entry_id` が返ることがあります（[functional-design.md](docs/functional-design.md) の登録ポリシー）。
 
 ### 5. 複数エントリを一度に登録する（HITL 後のイメージ）
 
@@ -130,6 +130,8 @@ pnpm run pw -- register --input ~/tmp/entry.json
 ```bash
 pnpm run pw -- register-batch --input ~/tmp/approved_entries.json
 ```
+
+stdout は `{ "results": [ ... ], "embedding": { ... } }` と、**登録結果とまとめた埋め込み**が返ります（`functional-design`）。
 
 ### 6. キーワードで検索する（埋め込み不要）
 
@@ -150,10 +152,9 @@ pnpm run pw -- stats --json
 
 ### 8. （任意）ベクトル検索・ハイブリッドを使う
 
-意味の近さで探したい場合は、対象エントリについて **`embed`** が必要です。初回は `data/models/` へ埋め込み用 GGUF が自動取得されます。
+**`register` / `register-batch` 成功時に CLI が自動でベクトル化**するため、手順 4・5 の直後にすぐ `search vector` / `search hybrid` を試せます。初回は `data/models/` へ埋め込み用 GGUF が自動取得されます。**キーワード検索**は文字列の一致に近い挙動、**ベクトル検索**は埋め込み済みだけが対象なので、未埋め込みの旧データだけ keyword では出るが vector では出ない、ということがあります（[functional-design.md](docs/functional-design.md)）。取りこぼしや再生成には **`pw embed`** / **`pw embed-all`** を使います。
 
 ```bash
-pnpm run pw -- embed --entry-id "<手順4のJSONのentry_id>"
 pnpm run pw -- search vector "問い合わせ文"
 pnpm run pw -- search hybrid "問い合わせ文"
 ```

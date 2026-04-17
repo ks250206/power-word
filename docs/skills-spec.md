@@ -75,13 +75,13 @@ README の「実運用の流れ」と同じく、**軽量リストへの第 1 �
 
 ### register-approved
 
-* **責務**: **最終確認済み**の候補だけを [functional-design.md](functional-design.md) の `pw register --input` 契約に沿った JSON にし、`register` / `register-batch` を呼ぶ。その後、方針に従い `embed` / `embed-all` を呼ぶ。
-* **呼ぶ CLI**: `pw register` / `pw register-batch`、`pw embed` / `pw embed-all`。
+* **責務**: **最終確認済み**の候補だけを [functional-design.md](functional-design.md) の `pw register --input` 契約に沿った JSON にし、`register` / `register-batch` を呼ぶ（**成功時、CLI が自動で埋め込みまで実行**する）。取りこぼしやモデル更新後の再生成が必要なときだけ、補助として `pw embed` / `pw embed-all` を呼ぶ。
+* **呼ぶ CLI**: `pw register` / `pw register-batch`（必須）。`pw embed` / `pw embed-all`（任意・補助）。
 * **参照**: [local-development.md](local-development.md) の最短フロー。
 
 ### search-powerwords
 
-* **責務**: 検索要求に応じて `search keyword` / `search vector` / `search hybrid` / `search hybrid-rerank` 等を使い分ける（埋め込み未生成の vector 系は失敗しうるため、事前条件を確認する）。
+* **責務**: 検索要求に応じて `search keyword` / `search vector` / `search hybrid` / `search hybrid-rerank` 等を使い分ける（**旧データなど**埋め込みが無いと vector 系は期待どおり動かない場合がある）。
 * **呼ぶ CLI**: `pw search ...`、`pw show`、`pw similar` 等。
 * **参照**: [functional-design.md](functional-design.md) の検索関連、[architecture.md](architecture.md) の検索まわり。
 

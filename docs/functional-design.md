@@ -33,7 +33,7 @@
 * 変換済みテキストから候補を抽出する
 * カテゴリ、意味、例文 5 件を整える
 * HITL 用に候補を提示し、承認可否を整理する
-* 承認済み候補を CLI の `register` / `embed` に渡す
+* 承認済み候補を CLI の `register` / `register-batch` に渡す（登録後の埋め込みは CLI が自動実行。手動の `embed` は補助用）
 * 検索要求に応じて適切な検索モードを選ぶ
 
 ## 基本フロー
@@ -43,9 +43,8 @@
 3. skill が変換済みテキストから**複数の**候補を**軽量リスト**として示す（この時点で登録用フル JSON にしない）。
 4. 人間がリストを見て、どの候補を詳細化するか指示する（**HITL 第 1 確認**）。
 5. skill が指示に従い各候補についてカテゴリ、意味、例文 5 件を含む**登録用 JSON** を組み立て、人間が**登録してよいか最終確認**する（**HITL 第 2 確認**。CLI は対話しない）。
-6. skill が**最終 OK 済み**候補のみを `pw register` または `pw register-batch` に渡す。
-7. skill が `pw embed` または `pw embed-all` を呼ぶ。
-8. 人間または skill が `pw search ...` / `pw show` / `pw similar` を使う。
+6. skill が**最終 OK 済み**候補のみを `pw register` または `pw register-batch` に渡す（**成功時、CLI が続けてベクトル化**する。バッチは全件登録後に `embed-all` を一度実行）。
+7. 人間または skill が `pw search ...` / `pw show` / `pw similar` を使う。
 
 ## v1 実装スコープ
 
@@ -135,8 +134,9 @@
 
 ### 各モードの意味
 
-* `keyword`: 通常 index ベースで `search_text` と主要列を検索する。
-* `vector`: クエリを埋め込み化し、sqlite-vss の近傍検索だけを返す。
+* `keyword`: 通常 index ベースで `search_text` と主要列を検索する（語句の**文字列としての一致・部分一致**に近いスコアリング）。例: クエリ「電池」は、用語が「次世代蓄電池」でも `search_text` 等に「電池」が含まれればヒットしうる。
+* `vector`: クエリを埋め込み化し、sqlite-vss の**意味的な近傍**（ベクトル距離）だけを返す。各エントリは **ベクトルが vss に載ったものだけ**が対象（通常は `register` / `register-batch` 直後の自動埋め込み、または手動の `embed` / `embed-all`）。未埋め込みのエントリはインデックスに無いためヒットしない。vss にベクトルが **1 件も無い**場合は **0 件**を返し、エラーにしない（CLI は空インデックスである旨をテキスト出力で示す）。
+* **keyword と vector の結果が一致しないこと**は普通にある。前者は字面、後者は埋め込み済みかつ意味的近さなので、「keyword では出るのに vector では出ない」の典型は **埋め込みがまだ無い（旧データ・登録失敗後など）**か、意味的に近傍に入らない場合である。
 * `hybrid`: keyword と vector の候補を統合し、単純な統合スコアで再整列する。
 * `hybrid-rerank`: keyword と vector の候補を `hybrid` と同様に統合したうえで、`search_text` を文書とし Qwen3-Reranker（GGUF）で再順位付けする。ベクトル検索脚は既定でクエリ拡張モデル（`qmd-query-expansion-1.7B` の GGUF）から得た `vec:` 行を用いる。`--no-expand` で拡張をスキップし、元クエリと同じ脚にする。
 
@@ -163,6 +163,7 @@
 
 * デフォルト出力は人間向けテキストとする。
 * `--json` 指定時のみ機械可読 JSON を返す。
+* **`pw search vector` の `--json` のみ**: トップレベルが **配列ではなく**オブジェクトとする。`results`（検索行の配列）と `vector_index_size`（vss インデックスに載っているベクトル件数。0 なら `embed-all` 未実行に近い）を含む。`keyword` / `hybrid` 等の `--json` は従来どおり配列または別契約のままとする。
 
 ## CLI 入出力契約
 
@@ -184,6 +185,14 @@
 * 入力は 1 entry の JSON のみを受ける。
 * `source_document_id` を必須とする。
 * 複数件は `pw register-batch --input <json>` を使う。
+* **登録成功後**、同一リクエスト内で Python バックエンドの **`embed <entry_id>`** を実行し、`powerword_embeddings` と vss を更新する。標準出力の JSON は、従来の register 結果に **`embedding`** オブジェクトを追加した形とする（`embedding.status` は `embedded` または `skipped_existing` など）。
+* register のトランザクション完了後、SQLite ファイルのロック競合を避けるため **Node 側の DB 接続を閉じたうえで**埋め込み subprocess を起動する。
+
+### `pw register-batch --input <json>`
+
+* 入力は entry オブジェクトの**配列**とする。
+* 配列要素ごとに `register` と同じ契約で挿入する。
+* **全件の挿入完了後**、**一度だけ** `embed-all` を実行し、未埋め込み・モデル不一致のエントリをまとめてベクトル化する。標準出力は `{ "results": [ ... ], "embedding": { ... } }` とする。入力が空配列 `[]` のときは挿入も埋め込み subprocess も行わず、`{ "results": [], "embedding": { "status": "embedded_all", "count": 0, "results": [] } }` のように **`embedding` はプレースホルダ**とする（実処理なし）。
 
 ### `pw stats [--json]`
 
@@ -207,6 +216,7 @@
 
 ### `pw embed --entry-id <id>` / `pw embed-all`
 
+* **通常は不要**（`register` / `register-batch` が成功時に自動でベクトル化する）。旧データのバックフィル、登録後に失敗した埋め込みのやり直し、モデル切替後の再生成などに使う。
 * 埋め込みモデルは `hf:Qwen/Qwen3-Embedding-0.6B-GGUF/Qwen3-Embedding-0.6B-Q8_0.gguf` を使う。
 * モデルファイルは初回実行時に自動ダウンロードする。
 * 既存埋め込みが同一モデルで存在する場合は再生成をスキップしてよい。

@@ -29,3 +29,4 @@
 | 11 | `stats-by-category` | completed | `pw stats` でカテゴリ別エントリ件数を表示し、SSOT・テスト・品質チェックを通す |
 | 12 | `hitl-docs-markitdown` | completed | `markitdown[pdf]` 依存・README/SSOT で複数候補+HITL と機密非コミットを明示 |
 | 13 | `search-limit-and-show-docs` | completed | `search` / `similar` の `--limit` と `pw show` の SSOT・実装を揃える |
+| 14 | `auto-embed-on-register` | completed | `register` / `register-batch` 成功時に `embed` / `embed-all` を自動実行し SSOT・skills を同期する |

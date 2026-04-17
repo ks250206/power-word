@@ -163,7 +163,6 @@ def model_path() -> str:
         repo_id=EMBEDDING_REPO_ID,
         filename=EMBEDDING_FILENAME,
         local_dir=str(models_dir()),
-        local_dir_use_symlinks=False,
     )
 
 
@@ -173,7 +172,7 @@ def embedding_model() -> Llama:
         _embedding_model = Llama(
             model_path=model_path(),
             embedding=True,
-            pooling_type="last",
+            pooling_type=llama_cpp.LLAMA_POOLING_TYPE_LAST,
             n_ctx=32768,
             verbose=False,
         )
@@ -185,7 +184,6 @@ def rerank_model_path() -> str:
         repo_id=RERANK_REPO_ID,
         filename=RERANK_FILENAME,
         local_dir=str(models_dir()),
-        local_dir_use_symlinks=False,
     )
 
 
@@ -194,7 +192,6 @@ def query_expansion_model_path() -> str:
         repo_id=QUERY_EXPANSION_REPO_ID,
         filename=QUERY_EXPANSION_FILENAME,
         local_dir=str(models_dir()),
-        local_dir_use_symlinks=False,
     )
 
 
@@ -402,9 +399,20 @@ def embed_all(conn: sqlite3.Connection) -> dict[str, Any]:
     }
 
 
+def _vss_entry_count(conn: sqlite3.Connection) -> int:
+    row = conn.execute(
+        "SELECT COUNT(*) AS c FROM vss_powerword_embeddings",
+    ).fetchone()
+    return int(row["c"]) if row is not None else 0
+
+
 def vector_search(
     conn: sqlite3.Connection, query: str, limit: int = 10
 ) -> dict[str, Any]:
+    index_size = _vss_entry_count(conn)
+    if index_size == 0:
+        return {"status": "ok", "results": [], "vector_index_size": 0}
+
     vector = embed_texts([query], is_query=True)[0]
     vector_json = json.dumps(vector)
     rows = conn.execute(
@@ -419,12 +427,15 @@ def vector_search(
         FROM vss_powerword_embeddings v
         JOIN powerword_embeddings p ON p.embedding_rowid = v.rowid
         JOIN powerword_entries e ON e.id = p.entry_id
-        WHERE vss_search(v.vector, ?)
-        LIMIT ?
+        WHERE vss_search(v.vector, vss_search_params(?, ?))
         """,
         (vector_json, limit),
     ).fetchall()
-    return {"status": "ok", "results": [dict(row) for row in rows]}
+    return {
+        "status": "ok",
+        "results": [dict(row) for row in rows],
+        "vector_index_size": index_size,
+    }
 
 
 def similar_entries(
@@ -433,6 +444,9 @@ def similar_entries(
     existing = existing_embedding_row(conn, entry_id)
     if existing is None:
         raise RuntimeError(f"embedding not found for entry: {entry_id}")
+
+    if _vss_entry_count(conn) == 0:
+        return {"status": "ok", "results": []}
 
     row = conn.execute(
         """
@@ -448,12 +462,14 @@ def similar_entries(
         JOIN powerword_entries e ON e.id = p.entry_id
         WHERE vss_search(
           v.vector,
-          (SELECT vector FROM powerword_embeddings WHERE entry_id = ?)
+          vss_search_params(
+            (SELECT vector FROM powerword_embeddings WHERE entry_id = ?),
+            ?
+          )
         )
         AND e.id <> ?
-        LIMIT ?
         """,
-        (entry_id, entry_id, limit),
+        (entry_id, limit, entry_id),
     ).fetchall()
     return {"status": "ok", "results": [dict(item) for item in row]}
 

@@ -9,12 +9,12 @@
 | 領域 | コマンド | 備考 |
 | --- | --- | --- |
 | 文書 | `pw convert <file>` | stdout は JSON。本文は `tmp/converted/` 等 |
-| 登録 | `pw register --input <json>` | 1 エントリ |
-| 登録 | `pw register-batch --input <json>` | 配列 |
-| 埋め込み | `pw embed --entry-id <id>` | Python backend 経由 |
+| 登録 | `pw register --input <json>` | 1 エントリ。成功後に自動で `embed`（stdout に `embedding` を付与） |
+| 登録 | `pw register-batch --input <json>` | 配列。全件登録後に一度 `embed-all`（`{ results, embedding }`） |
+| 埋め込み | `pw embed --entry-id <id>` | Python backend。補助（再生成・バックフィル） |
 | 埋め込み | `pw embed-all` | 同上 |
 | 検索 | `pw search keyword "<query>"` | `[--json] [--limit <n>]`（1–500。省略時は全件） |
-| 検索 | `pw search vector "<query>"` | `[--json] [--limit <n>]`（省略時は既定 10 件） |
+| 検索 | `pw search vector "<query>"` | `[--json] [--limit <n>]`。`--json` は `{ results, vector_index_size }`（keyword とは形が異なる） |
 | 検索 | `pw search hybrid "<query>"` | `[--json] [--limit <n>]` |
 | 検索 | `pw search hybrid-rerank "<query>"` | `[--json] [--no-expand] [--limit <n>]` |
 | 参照 | `pw show <entry-id>` | `[--json]`（1 エントリの全文。詳細は functional-design） |

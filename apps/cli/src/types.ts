@@ -59,6 +59,21 @@ export type RegisterResult =
       normalized_term: string;
     };
 
+/** Python `embed` subprocess JSON (subset). */
+export type EmbedEntryResult = {
+  status: "embedded" | "skipped_existing";
+  entry_id: string;
+  embedding_model?: string;
+  embedding_dim?: number;
+};
+
+/** Python `embed-all` subprocess JSON (subset). */
+export type EmbedAllResult = {
+  status: "embedded_all";
+  count: number;
+  results: unknown[];
+};
+
 export type SearchRow = {
   entry_id: string;
   term: string;
@@ -71,6 +86,8 @@ export type SearchRow = {
 export type BackendSearchResponse = {
   status: "ok";
   results: SearchRow[];
+  /** Set by Python `vector-search`: rows in vss index (0 means run `embed-all` first). */
+  vector_index_size?: number;
 };
 
 export type ExpandQueryResponse = {

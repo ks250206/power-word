@@ -12,8 +12,8 @@ convert-source
     → 【HITL-1】ユーザーに「候補の値・どう進めるか」確認
     → 詳細 JSON を組み立てる（review-candidates 内の作業）
     → 【HITL-2】ユーザーに「この JSON で register してよいか」最終確認
-    → register-approved（CLI）
-    → embed（任意）→ search-powerwords
+    → register-approved（CLI：`register` が登録＋自動埋め込み）
+    → search-powerwords（必要なら手動 `embed` は補助のみ）
 ```
 
 * **HITL を飛ばして `register` してはならない**（[docs/skills-spec.md](../docs/skills-spec.md)）。

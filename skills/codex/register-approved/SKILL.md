@@ -1,6 +1,6 @@
 ---
 name: register-approved
-description: 【HITL最終OK後のみ】review-candidatesで確定したJSONをregister/embed。
+description: 【HITL最終OK後のみ】review-candidatesで確定したJSONをregister（自動で埋め込みまで実行）。
 ---
 
 # register-approved
@@ -9,13 +9,13 @@ description: 【HITL最終OK後のみ】review-candidatesで確定したJSONをr
 
 ## 目的
 
-ユーザーが**最終確認で OK した** JSON をそのまま CLI に渡し、登録・埋め込みする。
+ユーザーが**最終確認で OK した** JSON をそのまま CLI に渡し、登録する（**`register` / `register-batch` 成功時に CLI が自動でベクトル化**する）。
 
 ## 手順
 
 1. 最終 OK 済みの JSON をそのまま使う（`source_document_id` は `convert` 結果と一致させる）。
-2. `pnpm run pw -- register --input <path>` または `register-batch` を実行する。
-3. ベクトル検索を使う場合は、対象エントリについて `pnpm run pw -- embed --entry-id <id>` または `embed-all` を実行する。
+2. `pnpm run pw -- register --input <path>` または `register-batch` を実行する。stdout の JSON に **`embedding`** が含まれ、ベクトルが `powerword_embeddings` / vss に入る。
+3. 埋め込みが失敗した・旧データのバックフィルが必要な場合のみ、`pnpm run pw -- embed --entry-id <id>` または `embed-all` を追加で実行する。
 
 ## 守ること
 

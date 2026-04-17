@@ -21,7 +21,7 @@ description: 検索意図に応じて keyword / vector / hybrid / hybrid-rerank 
 ## 守ること
 
 * 検索は CLI 経由（DB を直接クエリしない）。
-* vector / hybrid 系は埋め込み未生成だと期待どおり動かない場合がある。事前に `embed` の要否を確認する。
+* vector / hybrid 系は埋め込みが無いと期待どおり動かない場合がある（`register` 経由で自動埋め込み済みなら通常は問題なし。旧データのみ `embed` / `embed-all` を検討）。
 
 ## 参照
 

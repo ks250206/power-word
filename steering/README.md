@@ -19,3 +19,4 @@
 | 11 | `stats-by-category` | completed | [steering/iterations/it-11-stats-by-category](iterations/it-11-stats-by-category) |
 | 12 | `hitl-docs-markitdown` | completed | [steering/iterations/it-12-hitl-docs-markitdown](iterations/it-12-hitl-docs-markitdown) |
 | 13 | `search-limit-and-show-docs` | completed | [steering/iterations/it-13-search-limit-and-show-docs](iterations/it-13-search-limit-and-show-docs) |
+| 14 | `auto-embed-on-register` | completed | [steering/iterations/it-14-auto-embed-on-register](iterations/it-14-auto-embed-on-register) |

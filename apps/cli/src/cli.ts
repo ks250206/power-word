@@ -1,4 +1,5 @@
 import path from "node:path";
+import type { DatabaseSync } from "node:sqlite";
 import {
   dbDoctor,
   dbStats,
@@ -19,6 +20,8 @@ import { assertRegisterEntryInput } from "./validation.js";
 import type {
   BackendSearchResponse,
   ConvertResult,
+  EmbedAllResult,
+  EmbedEntryResult,
   ExpandQueryResponse,
   RegisterEntryInput,
   RerankResponse,
@@ -210,7 +213,7 @@ export async function runCli(argv: string[]): Promise<number> {
   }
 
   const [command, subcommand, ...rest] = args;
-  const database = openDatabase();
+  let database: DatabaseSync | null = openDatabase();
 
   try {
     if (command === "convert") {
@@ -222,7 +225,7 @@ export async function runCli(argv: string[]): Promise<number> {
           imported_at: string;
         }
       >(["convert", filePath]);
-      insertSourceDocument(database, {
+      insertSourceDocument(database!, {
         id: result.source_document_id,
         sourcePath: result.source_path,
         originalFilename: result.original_filename,
@@ -262,10 +265,17 @@ export async function runCli(argv: string[]): Promise<number> {
         "usage: pw register --input <json>",
       );
       const result = registerEntry(
-        database,
+        database!,
         assertRegisterEntryInput(readJsonFile<RegisterEntryInput>(inputPath)),
       );
-      printJson(result);
+      const entryId = result.entry_id;
+      database!.close();
+      database = null;
+      const embedding = runPythonBackendJson<EmbedEntryResult>([
+        "embed",
+        entryId,
+      ]);
+      printJson({ ...result, embedding });
       return 0;
     }
 
@@ -282,9 +292,19 @@ export async function runCli(argv: string[]): Promise<number> {
         throw new Error("register-batch input must be an array");
       }
       const results = payload.map((entry) =>
-        registerEntry(database, assertRegisterEntryInput(entry)),
+        registerEntry(database!, assertRegisterEntryInput(entry)),
       );
-      printJson(results);
+      database!.close();
+      database = null;
+      const embedding =
+        results.length === 0
+          ? ({
+              status: "embedded_all",
+              count: 0,
+              results: [],
+            } satisfies EmbedAllResult)
+          : runPythonBackendJson<EmbedAllResult>(["embed-all"]);
+      printJson({ results, embedding });
       return 0;
     }
 
@@ -294,7 +314,7 @@ export async function runCli(argv: string[]): Promise<number> {
         "usage: pw search keyword <query> [--json] [--limit <n>]",
       );
       const { limit, rest: flagArgs } = extractLimit(rest.slice(1));
-      const rows = keywordSearch(database, query, limit);
+      const rows = keywordSearch(database!, query, limit);
       if (textFlag(flagArgs)) {
         process.stdout.write(`${renderSearchRows(rows)}\n`);
       } else {
@@ -315,9 +335,20 @@ export async function runCli(argv: string[]): Promise<number> {
           : ["vector-search", query, String(limit)];
       const response = runPythonBackendJson<BackendSearchResponse>(vectorArgs);
       if (textFlag(flagArgs)) {
-        process.stdout.write(`${renderSearchRows(response.results)}\n`);
+        let text = renderSearchRows(response.results);
+        if (
+          response.results.length === 0 &&
+          (response.vector_index_size ?? 0) === 0
+        ) {
+          text =
+            "No results (vector index is empty — use `pw embed-all`, or register entries with a current CLI; `register` / `register-batch` run embedding automatically).";
+        }
+        process.stdout.write(`${text}\n`);
       } else {
-        printJson(response.results);
+        printJson({
+          results: response.results,
+          vector_index_size: response.vector_index_size ?? 0,
+        });
       }
       return 0;
     }
@@ -328,7 +359,7 @@ export async function runCli(argv: string[]): Promise<number> {
         "usage: pw search hybrid <query> [--json] [--limit <n>]",
       );
       const { limit, rest: flagArgs } = extractLimit(rest.slice(1));
-      const keywordRows = keywordSearch(database, query, limit);
+      const keywordRows = keywordSearch(database!, query, limit);
       const vectorArgs =
         limit === undefined
           ? ["vector-search", query]
@@ -362,7 +393,7 @@ export async function runCli(argv: string[]): Promise<number> {
         ]);
         vectorQuery = expanded.vec_query;
       }
-      const keywordRows = keywordSearch(database, query, limit);
+      const keywordRows = keywordSearch(database!, query, limit);
       const vectorArgs =
         limit === undefined
           ? ["vector-search", vectorQuery]
@@ -392,7 +423,7 @@ export async function runCli(argv: string[]): Promise<number> {
         subcommand,
         "usage: pw show <entry-id> [--json]",
       );
-      const entry = getEntry(database, entryId);
+      const entry = getEntry(database!, entryId);
       if (!entry) {
         throw new Error(`entry not found: ${entryId}`);
       }
@@ -441,7 +472,7 @@ export async function runCli(argv: string[]): Promise<number> {
       if (tail.length > 1 || (tail.length === 1 && tail[0] !== "--json")) {
         throw new Error("usage: pw stats [--json]");
       }
-      const data = statsByCategory(database);
+      const data = statsByCategory(database!);
       const statsContext = {
         pwRoot: path.resolve(runtimeRoot()),
         databasePath: path.resolve(dbPath()),
@@ -459,12 +490,12 @@ export async function runCli(argv: string[]): Promise<number> {
     }
 
     if (command === "db" && subcommand === "doctor") {
-      printJson(dbDoctor(database));
+      printJson(dbDoctor(database!));
       return 0;
     }
 
     if (command === "db" && subcommand === "stats") {
-      printJson(dbStats(database));
+      printJson(dbStats(database!));
       return 0;
     }
 
@@ -474,6 +505,8 @@ export async function runCli(argv: string[]): Promise<number> {
     printJson({ status: "error", message });
     return 1;
   } finally {
-    database.close();
+    if (database) {
+      database.close();
+    }
   }
 }
