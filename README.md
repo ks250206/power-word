@@ -1,9 +1,70 @@
 # power-word
 
-研究計画書・申請文向けの**パワーワード辞書**を、ローカルで登録・埋め込み・検索する CLI（`pw`）と Python backend から構成します。
+申請書・研究計画書・提案書向けの**パワーワード辞書**を、ローカル（SQLite + sqlite-vss）で登録・埋め込み・検索する CLI **`pw`** と Python backend から構成します。文書をテキスト化し、語句・意味・例文をエントリとして蓄え、**キーワード / ベクトル / ハイブリッド / クエリ拡張＋リランク**で探せます。埋め込み・拡張・リランク用の **GGUF** は初回利用時に取得され、`data/models/` にキャッシュされます。
 
-- **やることの例**: 文書をテキストに直し（`convert`）、語句・意味・例文を辞書エントリとして SQLite に入れ（`register` / `register-batch`）、必要ならベクトル化して（`embed`）、キーワードや意味に近い語を検索する（`search`）。
-- **仕様の正**は [docs/](docs/)（入口は [docs/ssot-index.md](docs/ssot-index.md)）。
+**仕様の正**は [docs/](docs/)（入口は [docs/ssot-index.md](docs/ssot-index.md)）。
+
+## Quick Start
+
+```bash
+git clone <このリポジトリの URL>
+cd power-word
+pnpm install
+cd py && uv sync && cd ..
+pnpm build
+
+pnpm exec -- pw --help
+```
+
+### 前提
+
+- **Node.js**（LTS 推奨）、Corepack 有効化済みの **pnpm**
+- **uv**（Python 依存の管理）
+- **Python 3.12 以上**（`py/` で `uv sync` すると backend が入る）
+
+macOS / Linux を主に想定しています。Windows ではパス区切りや `python` の名前に注意してください。
+
+### `pw` コマンドの全体像
+
+| 分類 | コマンド | 内容（フラグ・JSON 契約の詳細は [docs/cli-spec.md](docs/cli-spec.md)） |
+| --- | --- | --- |
+| **文書** | `pw convert <file>` | PDF / DOCX 等を AI 可読テキストへ。stdout は JSON（`source_document_id`）。本文は `tmp/converted/` |
+| **登録** | `pw register --input <json>` | 1 エントリ。成功時に **自動で埋め込み**（stdout に `embedding`） |
+| | `pw register-batch --input <json>` | JSON **配列**を一括登録。終了後に `embed-all` 相当 |
+| **埋め込み** | `pw embed --entry-id <id>` | 補助（1 件の再ベクトル化・バックフィル） |
+| | `pw embed-all` | 未埋め込みを一括ベクトル化 |
+| **検索** | `pw search keyword "<q>"` | 字面に近いスコアリング |
+| | `pw search vector "<q>"` | 意味的近傍（**埋め込み済みのみ**が対象） |
+| | `pw search hybrid "<q>"` | keyword + vector を脚ごと正規化して統合（重み 0.5/0.5） |
+| | `pw search hybrid-rerank "<q>"` | hybrid → クエリ拡張 + リランク（**最も重い**） |
+| **参照** | `pw show <entry-id>` | 登録内容の全文。`[--json]` |
+| | `pw similar <entry-id>` | ベクトル近傍の別エントリ。`[--json] [--limit <n>]` |
+| **統計・DB** | `pw stats` | カテゴリ別件数。先頭に `PW_ROOT` / DB パス。`[--json]` |
+| | `pw db doctor` / `pw db stats` | 整合性・メタ（JSON） |
+
+よく使うオプション: **`--json`**（機械可読 stdout）、**`--limit <n>`**（1–500）、**`hybrid-rerank`** の **`--no-expand`**（クエリ拡張をオフ）。
+
+```bash
+# よくある操作の例（パスは読み替え）
+pnpm exec -- pw convert ~/docs/proposal.pdf
+pnpm exec -- pw register --input ~/tmp/entry.json
+pnpm exec -- pw search keyword "波及"
+pnpm exec -- pw search vector "電力変換"
+pnpm exec -- pw search hybrid "供給"
+pnpm exec -- pw search hybrid-rerank "供給"
+pnpm exec -- pw show "<entry-id>"
+```
+
+進行メッセージは **stderr** の `[pw]`（Node）/ `[pw-py]`（Python）。**結果の JSON や本文は stdout** なので、`--json | jq` では stderr を無視して問題ありません。
+
+### `pnpm exec` の書き方
+
+| 状況 | 例 |
+| --- | --- |
+| 推奨（先頭に `> power-word@` が出ない） | `pnpm exec -- pw --help`（`exec` の直後の **`--`** が重要） |
+| `pnpm run` を使う場合 | `pnpm run -s pw -- --help`（`-s` で pnpm のスクリプト行を抑止） |
+
+`pnpm exec pw --help` のように **`exec` と `pw` の間に `--` が無い**と、引数が意図どおり渡らないことがあります。
 
 ## 実運用での流れ（候補は複数・HITL は二段）
 
@@ -27,32 +88,9 @@ flowchart LR
 * 作業用の DB・キャッシュは **`data/`・`tmp/`** に置かれ、**既定で Git の追跡対象外**です。
 * **実際の申請書 PDF/Word・本番の登録 JSON・社外秘の語句本文・実パス**は、リポジトリや PR に**コミットしない**でください。ドキュメントの例はダミー語とプレースホルダにとどめます（開発者向けの Git 規約は [docs/development-guidelines.md](docs/development-guidelines.md)）。
 
-## 前提
+## 開発時の補足
 
-- Node.js（LTS 推奨）、Corepack 有効化済みの **pnpm**
-- **uv**（Python 依存の管理）
-- **Python 3.12 以上**（`py/` で `uv sync` すると backend が入る）
-
-macOS / Linux を主に想定しています。Windows ではパス区切りや `python` の名前に注意してください。
-
-## セットアップ（リポジトリルートで一度だけ）
-
-```bash
-pnpm install
-cd py && uv sync && cd ..
-pnpm build
-```
-
-以降、コマンド例では **`pnpm exec -- pw …`** で統一します（ビルド済み CLI を起動する。従来の **`pnpm run pw -- …`** だと先頭に `> power-word@ …` が出るため、見栄えのよい exec を推奨）。開発中にビルドを省略する場合は `pnpm --filter @power-word/cli dev -- …` に置き換えても構いません。
-
-## `pw` の起動の仕方
-
-| 状況 | 例 |
-| --- | --- |
-| 通常（おすすめ） | `pnpm exec -- pw --help`（`exec` の直後の `--` が重要） |
-| `pnpm run` のまま使う | `pnpm run -s pw -- --help`（`-s` で pnpm のスクリプト行を出さない） |
-
-`pnpm exec pw --help` のように **`exec` と `pw` の間に `--` が無い**と、引数が意図どおり渡らないことがあります。迷ったら上表のどちらかにしてください。
+`pnpm --filter @power-word/cli dev -- <args>` でビルドなし実行も可。手順の詳細は [docs/local-development.md](docs/local-development.md)。
 
 ## データの置き場（`PW_ROOT`）
 
@@ -179,3 +217,4 @@ pnpm exec -- pw search hybrid "問い合わせ文"
 | 本番運用の指針 | [docs/production-operations.md](docs/production-operations.md) |
 | ユビキタス言語 | [docs/glossary.md](docs/glossary.md) |
 | 参考要件メモ | [docs/requirements.md](docs/requirements.md) |
+| README の構成の参考例 | [QMD（`tobi/qmd`）の README](https://github.com/tobi/qmd/blob/main/README.md) |
