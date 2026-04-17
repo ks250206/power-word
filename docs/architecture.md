@@ -93,8 +93,15 @@
 * DB は必要コマンド実行時に自動初期化する。
 * モデルは初回利用時に自動ダウンロードし、`data/models/` に保持する。
 
+## 継続的インテグレーション（CI）
+
+* GitHub Actions（`ubuntu-latest`）で、ルートから TypeScript の format チェック・lint・test・build、続けて `py/` で `uv sync`・`ruff format --check`・`ruff check`・`pytest` を実行する。定義は [.github/workflows/ci.yml](../.github/workflows/ci.yml) を正とする。
+* Python は **3.12** を CI でも用いる（`llama-cpp-python` / `sqlite-vss` の wheel 互換のため）。
+* `sqlite-vss` は Python パッジ経由で拡張を読み込む。Linux ジョブではネイティブビルドが必要になる場合があるため、ワークフローでビルド用パッジージ（例: `build-essential`、`cmake`）を入れる場合がある。
+* `PW_HEAVY_E2E` は **設定しない**（vitest の実モデル E2E はスキップ）。重いテストはローカルまたは任意の手動ジョブで実行する。
+* ローカルで CI と揃えるコマンド一覧は [local-development.md](local-development.md) を参照。
+
 ## 残課題
 
-* sqlite-vss の導入手順と CI 上の扱い
 * モデル配布方法
 * 検索統合時のスコアリング詳細

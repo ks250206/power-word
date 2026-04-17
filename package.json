@@ -9,6 +9,7 @@
     "build": "pnpm --filter @power-word/cli build",
     "test": "pnpm --filter @power-word/cli test",
     "lint": "pnpm --filter @power-word/cli lint",
-    "fmt": "pnpm --filter @power-word/cli fmt"
+    "fmt": "pnpm --filter @power-word/cli fmt",
+    "fmt:check": "pnpm --filter @power-word/cli fmt:check"
   }
 }

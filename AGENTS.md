@@ -23,3 +23,4 @@
 | 05 | `update-embedding-model` | completed | 埋め込みモデルを Qwen3 Embedding GGUF に変更し、関連 SSOT と運用前提を更新する |
 | 06 | `vector-search-and-sqlite-vss` | completed | `embed / search vector / search hybrid / similar` と sqlite-vss、本番埋め込み接続を実装する |
 | 07 | `hybrid-rerank-query-expansion-e2e` | completed | `search hybrid-rerank`、クエリ拡張・リランク本接続、実モデル重い E2E を実装する |
+| 08 | `ci-sqlite-vss-quality-gate` | completed | GitHub Actions で fmt/lint/test/build と Python ruff/pytest を実行し、CI 方針を SSOT に反映する |

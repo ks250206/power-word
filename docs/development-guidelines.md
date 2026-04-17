@@ -40,16 +40,17 @@ TypeScript 例:
 
 ```bash
 pnpm --filter @power-word/cli fmt
+pnpm fmt:check
 pnpm --filter @power-word/cli lint
 pnpm --filter @power-word/cli test
 ```
 
+`pnpm fmt:check` は Prettier の検証のみ（CI と同じ）。整形だけ行う場合は `pnpm fmt` でよい。
+
 Python 例:
 
 ```bash
-ruff format .
-ruff check .
-uv run pytest
+cd py && uv run ruff format src tests && uv run ruff check src tests && uv run pytest
 ```
 
 ### ドキュメントのみを触った場合

@@ -48,6 +48,22 @@ just test
 * 実モデルを読み込む統合テストは `PW_HEAVY_E2E=1` を設定したときのみ実行する（未設定時はスキップ）。
 * 初回は Hugging Face から複数 GB 級のダウンロードが発生し、CPU では数分かかる場合がある。
 
+## CI（GitHub Actions）とローカルでの揃え方
+
+プッシュ・PR 時に [.github/workflows/ci.yml](../.github/workflows/ci.yml) が実行される。ローカルで同等のチェーンを再現する例:
+
+```bash
+pnpm install
+pnpm fmt:check
+pnpm lint
+pnpm test
+pnpm build
+cd py && uv sync && uv run ruff format --check src tests && uv run ruff check src tests && uv run pytest
+```
+
+* `fmt:check` は Prettier の検証のみ（ファイルは書き換えない）。開発時の自動整形は `pnpm fmt`。
+* CI では `PW_HEAVY_E2E` を付けないため、vitest の重い E2E はスキップされる。
+
 ## 補足
 
 環境構築の詳細が確定したら、この文書を最初に更新し、README には要約だけを残す。

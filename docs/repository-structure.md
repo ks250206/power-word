@@ -8,6 +8,9 @@
 
 ```text
 project-root/
+  .github/
+    workflows/
+      ci.yml
   apps/
     cli/
       src/
@@ -80,6 +83,10 @@ Codex / Claude Code 向けの運用 skill を置く。
 ### `data/`
 
 SQLite DB、ベクトル検索関連ファイル、ローカルモデルを置く。
+
+### `.github/`
+
+GitHub Actions など CI 定義を置く（例: ルートの format / lint / test と `py/` の ruff / pytest）。
 
 ## ルール
 
