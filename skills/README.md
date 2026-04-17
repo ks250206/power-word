@@ -27,3 +27,15 @@ convert-source
 | `claude-code/<name>/SKILL.md` | `codex` 側への参照（重複を避ける） |
 
 Codex / Claude Code が実際に読む **`.agents/skills/` や `.claude/skills/` への配置**は、リポジトリルートで **`pw skills link --agent <claude|codex|all>`**（状態は `pw skills status --agent <...>`、解除は `pw skills unlink --agent <...>`）が利用できます。
+
+## 補助 skill
+
+必須 5 skill とは別に、全体像を最初に把握するための補助 skill を追加してよい。
+
+* `pw-skills-overview`: skills 全体像、HITL、各 skill の役割、次に使うべき skill を案内する
+
+## 命名方針
+
+* 既存の必須 5 skill は現在の名前を維持する
+* 新規の**補助・案内・メタ用途**の skill には **`pw-` 接頭辞**を付ける
+* 例: `pw-skills-overview`

@@ -75,3 +75,5 @@ pnpm exec -- pw search keyword "<query>"
 | 18 | `skills-agent-selector` | completed | `pw skills` で claude / codex / all を引数で切り替えられるようにする |
 | 19 | `db-init-command` | completed | `pw db init --force` で SQLite DB を空に再初期化できるようにする |
 | 20 | `readme-global-linking` | completed | README に global pnpm link による別ディレクトリ運用とコメント付きコマンド一覧を追加する |
+| 21 | `embed-backend-test-fix` | completed | `register` 後の自動埋め込み失敗を解消し、既存 CLI テストをグリーンに戻す |
+| 22 | `skills-overview-skill` | completed | AI に skills 全体像を把握させる補助 skill を追加し、命名方針を整理する |

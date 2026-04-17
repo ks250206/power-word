@@ -13,7 +13,7 @@ from datetime import UTC, datetime
 from typing import Any
 
 import llama_cpp
-from huggingface_hub import hf_hub_download
+from huggingface_hub import close_session, hf_hub_download
 from llama_cpp import Llama
 import sqlite_vss
 
@@ -24,6 +24,7 @@ EMBEDDING_MODEL_URI = "hf:Qwen/Qwen3-Embedding-0.6B-GGUF/Qwen3-Embedding-0.6B-Q8
 EMBEDDING_REPO_ID = "Qwen/Qwen3-Embedding-0.6B-GGUF"
 EMBEDDING_FILENAME = "Qwen3-Embedding-0.6B-Q8_0.gguf"
 EMBEDDING_DIM = 1024
+EMBEDDING_N_CTX = 2048
 TEXT_EXTENSIONS = {".txt", ".md", ".csv", ".json", ".xml", ".html", ".htm"}
 QUERY_INSTRUCT = (
     "Given a search query, retrieve relevant power-word entries for grant writing."
@@ -71,6 +72,10 @@ def repo_root() -> pathlib.Path:
     return pathlib.Path(__file__).resolve().parents[2]
 
 
+def code_root() -> pathlib.Path:
+    return pathlib.Path(__file__).resolve().parents[2]
+
+
 def data_dir() -> pathlib.Path:
     path = repo_root() / "data"
     path.mkdir(parents=True, exist_ok=True)
@@ -91,6 +96,14 @@ def models_dir() -> pathlib.Path:
     path = data_dir() / "models"
     path.mkdir(parents=True, exist_ok=True)
     return path
+
+
+def model_cache_path(filename: str) -> pathlib.Path:
+    return models_dir() / filename
+
+
+def shared_model_cache_path(filename: str) -> pathlib.Path:
+    return code_root() / "data" / "models" / filename
 
 
 def sqlite_connection() -> sqlite3.Connection:
@@ -163,12 +176,32 @@ def convert_file(input_path: str) -> SourceDocument:
     )
 
 
+def download_model_file(repo_id: str, filename: str) -> str:
+    cached = model_cache_path(filename)
+    if cached.exists():
+        return str(cached)
+    shared_cached = shared_model_cache_path(filename)
+    if shared_cached.exists():
+        return str(shared_cached)
+    try:
+        return hf_hub_download(
+            repo_id=repo_id,
+            filename=filename,
+            local_dir=str(models_dir()),
+        )
+    except RuntimeError as exc:
+        if "client has been closed" not in str(exc).lower():
+            raise
+        close_session()
+        return hf_hub_download(
+            repo_id=repo_id,
+            filename=filename,
+            local_dir=str(models_dir()),
+        )
+
+
 def model_path() -> str:
-    return hf_hub_download(
-        repo_id=EMBEDDING_REPO_ID,
-        filename=EMBEDDING_FILENAME,
-        local_dir=str(models_dir()),
-    )
+    return download_model_file(EMBEDDING_REPO_ID, EMBEDDING_FILENAME)
 
 
 def embedding_model() -> Llama:
@@ -183,7 +216,7 @@ def embedding_model() -> Llama:
             model_path=resolved,
             embedding=True,
             pooling_type=llama_cpp.LLAMA_POOLING_TYPE_LAST,
-            n_ctx=32768,
+            n_ctx=EMBEDDING_N_CTX,
             verbose=False,
         )
         _log_progress("Embedding: model ready.")
@@ -191,19 +224,11 @@ def embedding_model() -> Llama:
 
 
 def rerank_model_path() -> str:
-    return hf_hub_download(
-        repo_id=RERANK_REPO_ID,
-        filename=RERANK_FILENAME,
-        local_dir=str(models_dir()),
-    )
+    return download_model_file(RERANK_REPO_ID, RERANK_FILENAME)
 
 
 def query_expansion_model_path() -> str:
-    return hf_hub_download(
-        repo_id=QUERY_EXPANSION_REPO_ID,
-        filename=QUERY_EXPANSION_FILENAME,
-        local_dir=str(models_dir()),
-    )
+    return download_model_file(QUERY_EXPANSION_REPO_ID, QUERY_EXPANSION_FILENAME)
 
 
 def rerank_model() -> Llama:

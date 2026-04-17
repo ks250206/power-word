@@ -46,6 +46,10 @@ README の「実運用の流れ」と同じく、**軽量リストへの第 1 �
 * `register-approved`
 * `search-powerwords`
 
+補助 skill（任意）:
+
+* `pw-skills-overview`
+
 ## すべての skill が守る制約
 
 * **承認前に `register` してはならない**（人間の HITL を挟む）。
@@ -54,6 +58,20 @@ README の「実運用の流れ」と同じく、**軽量リストへの第 1 �
 * **重複登録ルール**は [functional-design.md](functional-design.md) および `pw register` の契約に従う。
 
 ## 各 skill の責務と CLI 対応
+
+## 命名方針
+
+* 必須 5 skill は既存の名前を維持する
+* 新規の**補助・案内・メタ用途**の skill には **`pw-` 接頭辞**を付ける
+* パイプライン本体の skill を改名すると既存運用やリンクに影響するため、接頭辞の導入は新規 skill から始める
+
+## 補助 skill
+
+### pw-skills-overview
+
+* **責務**: skills 全体像、標準フロー、HITL、各 skill の役割、次に読むべき skill を案内する
+* **呼ぶ CLI**: なし
+* **参照**: [skills/README.md](../skills/README.md)、本書、各 `skills/codex/<name>/SKILL.md`
 
 ### convert-source
 

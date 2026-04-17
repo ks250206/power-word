@@ -9,8 +9,8 @@
 | 領域 | コマンド | 備考 |
 | --- | --- | --- |
 | 文書 | `pw convert <file>` | stdout は JSON。本文は `tmp/converted/` 等 |
-| 登録 | `pw register --input <json>` | 1 エントリ。成功後に自動で `embed`（stdout に `embedding` を付与） |
-| 登録 | `pw register-batch --input <json>` | 配列。全件登録後に一度 `embed-all`（`{ results, embedding }`） |
+| 登録 | `pw register --input <json>` | 1 エントリ。成功後に自動で `embed`（stdout に `embedding` を付与。埋め込み失敗時も登録自体は成功） |
+| 登録 | `pw register-batch --input <json>` | 配列。全件登録後に一度 `embed-all`（`{ results, embedding }`。埋め込み失敗時も登録自体は成功） |
 | 埋め込み | `pw embed --entry-id <id>` | Python backend。補助（再生成・バックフィル） |
 | 埋め込み | `pw embed-all` | 同上 |
 | 検索 | `pw search keyword "<query>"` | `[--json] [--limit <n>]`（1–500。省略時は全件） |
@@ -23,7 +23,7 @@
 | DB | `pw db init --force` | 既存 SQLite を削除して空スキーマで再初期化（JSON） |
 | DB | `pw db doctor` | JSON |
 | DB | `pw db stats` | JSON |
-| エージェント | `pw skills link [--agent <claude\|codex\|all>]` | 必須 5 skill のシンボリックリンク作成（DB 不使用） |
+| エージェント | `pw skills link [--agent <claude\|codex\|all>]` | 同梱 skill のシンボリックリンク作成（DB 不使用） |
 | エージェント | `pw skills unlink [--agent <claude\|codex\|all>]` | 上記リンクの削除 |
 | エージェント | `pw skills status [--agent <claude\|codex\|all>]` | `[--json]`。リンク状態の一覧 |
 

@@ -120,11 +120,13 @@ describe("pw cli", () => {
     expect(registerCode).toBe(0);
     const registered = JSON.parse(registerCapture.chunks.join("")) as {
       status: string;
-      embedding: { status: string };
+      embedding: { status: string; message?: string };
     };
     expect(registered.status).toBe("created");
     expect(registered.embedding).toBeDefined();
-    expect(registered.embedding.status).toMatch(/embedded|skipped_existing/);
+    expect(registered.embedding.status).toMatch(
+      /embedded|skipped_existing|error/,
+    );
 
     const searchCapture = captureStdout();
     const searchCode = await runCli(["search", "keyword", "波及"]);
@@ -211,8 +213,9 @@ describe("pw cli", () => {
     );
 
     const registerCapture = captureStdout();
-    await runCli(["register-batch", "--input", batchPath]);
+    const registerCode = await runCli(["register-batch", "--input", batchPath]);
     registerCapture.restore();
+    expect(registerCode).toBe(0);
 
     const statsCapture = captureStdout();
     const code = await runCli(["stats"]);

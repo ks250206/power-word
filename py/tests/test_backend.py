@@ -7,7 +7,12 @@ import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "src"))
 
-from power_word_backend import db_path, parse_first_vec_line, sqlite_connection
+from power_word_backend import (
+    db_path,
+    download_model_file,
+    parse_first_vec_line,
+    sqlite_connection,
+)
 
 
 def backend_path() -> pathlib.Path:
@@ -52,3 +57,16 @@ def test_sqlite_vss_table_is_available(tmp_path: pathlib.Path, monkeypatch) -> N
         assert db_path().exists()
     finally:
         conn.close()
+
+
+def test_download_model_file_uses_cached_file(
+    tmp_path: pathlib.Path, monkeypatch
+) -> None:
+    monkeypatch.setenv("PW_ROOT", str(tmp_path))
+    cached = tmp_path / "data" / "models" / "cached.gguf"
+    cached.parent.mkdir(parents=True, exist_ok=True)
+    cached.write_text("stub", encoding="utf-8")
+
+    resolved = download_model_file("owner/repo", "cached.gguf")
+
+    assert resolved == str(cached)

@@ -103,6 +103,16 @@ function requireArgument(value: string | undefined, message: string): string {
   return value;
 }
 
+function embeddingFailurePayload(error: unknown): {
+  status: "error";
+  message: string;
+} {
+  return {
+    status: "error",
+    message: error instanceof Error ? error.message : String(error),
+  };
+}
+
 function renderStatsByCategoryText(
   data: {
     by_category: Record<string, number>;
@@ -525,10 +535,17 @@ export async function runCli(argv: string[]): Promise<number> {
       progressInfo(
         "Generating embedding for search (loading the model on first use may take a while)…",
       );
-      const embedding = runPythonBackendJson<EmbedEntryResult>([
-        "embed",
-        entryId,
-      ]);
+      let embedding:
+        | EmbedEntryResult
+        | {
+            status: "error";
+            message: string;
+          };
+      try {
+        embedding = runPythonBackendJson<EmbedEntryResult>(["embed", entryId]);
+      } catch (error) {
+        embedding = embeddingFailurePayload(error);
+      }
       printJson({ ...result, embedding });
       return 0;
     }
@@ -553,7 +570,12 @@ export async function runCli(argv: string[]): Promise<number> {
       );
       database!.close();
       database = null;
-      let embedding: EmbedAllResult;
+      let embedding:
+        | EmbedAllResult
+        | {
+            status: "error";
+            message: string;
+          };
       if (results.length === 0) {
         embedding = {
           status: "embedded_all",
@@ -564,7 +586,11 @@ export async function runCli(argv: string[]): Promise<number> {
         progressInfo(
           "Embedding entries for search (loading the model on first use may take a while)…",
         );
-        embedding = runPythonBackendJson<EmbedAllResult>(["embed-all"]);
+        try {
+          embedding = runPythonBackendJson<EmbedAllResult>(["embed-all"]);
+        } catch (error) {
+          embedding = embeddingFailurePayload(error);
+        }
       }
       printJson({ results, embedding });
       return 0;

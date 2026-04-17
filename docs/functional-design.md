@@ -219,14 +219,16 @@
 * 入力は 1 entry の JSON のみを受ける。
 * `source_document_id` を必須とする。
 * 複数件は `pw register-batch --input <json>` を使う。
-* **登録成功後**、同一リクエスト内で Python バックエンドの **`embed <entry_id>`** を実行し、`powerword_embeddings` と vss を更新する。標準出力の JSON は、従来の register 結果に **`embedding`** オブジェクトを追加した形とする（`embedding.status` は `embedded` または `skipped_existing` など）。
+* **登録成功後**、同一リクエスト内で Python バックエンドの **`embed <entry_id>`** を実行し、`powerword_embeddings` と vss を更新する。標準出力の JSON は、従来の register 結果に **`embedding`** オブジェクトを追加した形とする（`embedding.status` は `embedded` / `skipped_existing` / `error`）。
 * register のトランザクション完了後、SQLite ファイルのロック競合を避けるため **Node 側の DB 接続を閉じたうえで**埋め込み subprocess を起動する。
+* DB への登録自体が成功したあとに埋め込みだけ失敗した場合は、**register 全体は成功扱い**とし、`embedding.status = "error"` と `message` を返す。再試行には `pw embed --entry-id <id>` を使う。
 
 ### `pw register-batch --input <json>`
 
 * 入力は entry オブジェクトの**配列**とする。
 * 配列要素ごとに `register` と同じ契約で挿入する。
 * **全件の挿入完了後**、**一度だけ** `embed-all` を実行し、未埋め込み・モデル不一致のエントリをまとめてベクトル化する。標準出力は `{ "results": [ ... ], "embedding": { ... } }` とする。入力が空配列 `[]` のときは挿入も埋め込み subprocess も行わず、`{ "results": [], "embedding": { "status": "embedded_all", "count": 0, "results": [] } }` のように **`embedding` はプレースホルダ**とする（実処理なし）。
+* 挿入自体が成功したあとに `embed-all` だけ失敗した場合は、**register-batch 全体は成功扱い**とし、`embedding.status = "error"` と `message` を返す。後から `pw embed-all` で再実行できる。
 
 ### `pw stats [--json]`
 
@@ -257,7 +259,7 @@
 
 ### `pw skills link` / `pw skills unlink` / `pw skills status [--agent <claude|codex|all>] [--json]`
 
-* **SQLite や `PW_ROOT` のデータベースには触れない**。リポジトリルート（`py/src/power_word_backend.py` から辿れるディレクトリ）を基準に、[skills-spec.md](skills-spec.md) の必須 5 skill について、**`skills/claude-code/<name>` → `.claude/skills/<name>`** および **`skills/codex/<name>` → `.agents/skills/<name>`** へ **ディレクトリのシンボリックリンク**を作成・削除する。
+* **SQLite や `PW_ROOT` のデータベースには触れない**。リポジトリルート（`py/src/power_word_backend.py` から辿れるディレクトリ）を基準に、[skills-spec.md](skills-spec.md) の同梱 skill について、**`skills/claude-code/<name>` → `.claude/skills/<name>`** および **`skills/codex/<name>` → `.agents/skills/<name>`** へ **ディレクトリのシンボリックリンク**を作成・削除する。
 * `--agent` は `claude` / `codex` / `all` を取る。省略時は **`all`** とし、既存挙動を維持する。
 * `link` は各ソース側に `SKILL.md` があることを前提とする。既存がシンボリックリンクなら上書き、**実ディレクトリや通常ファイルがあればエラー**とする。
 * `status` は対象 flavor の各リンク状態（`symlink_ok` / `missing` / `not_symlink` 等）を返す。`--json` 時は `selected_agent` と `entries` を含むオブジェクト。既定は人間向けテキスト。

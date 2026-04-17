@@ -1,10 +1,11 @@
 import fs from "node:fs";
 import path from "node:path";
 
-/** Must match [docs/skills-spec.md](../../../docs/skills-spec.md) required skill names. */
+/** Must match the shipped skill names in [docs/skills-spec.md](../../../docs/skills-spec.md). */
 export const AGENT_SKILL_NAMES = [
   "convert-source",
   "extract-powerwords",
+  "pw-skills-overview",
   "review-candidates",
   "register-approved",
   "search-powerwords",
