@@ -12,9 +12,12 @@ import {
 } from "./db.js";
 import { codeRootForAgentSkills, dbPath, runtimeRoot } from "./paths.js";
 import {
+  AGENT_SKILL_FLAVORS,
   linkAgentSkills,
   statusAgentSkills,
   unlinkAgentSkills,
+  type AgentSkillFlavor,
+  type SkillLinkRow,
   type SkillsLinkResult,
   type SkillsStatusResult,
   type SkillsUnlinkResult,
@@ -224,9 +227,9 @@ function printUsage(): void {
       "  pw stats [--json]",
       "",
       "Agent skills (Codex / Claude Code):",
-      "  pw skills link",
-      "  pw skills unlink",
-      "  pw skills status [--json]",
+      "  pw skills link [--agent claude|codex|all]",
+      "  pw skills unlink [--agent claude|codex|all]",
+      "  pw skills status [--agent claude|codex|all] [--json]",
       "",
       "Database:",
       "  pw db doctor",
@@ -238,25 +241,45 @@ function printUsage(): void {
   );
 }
 
+function selectedAgentLabel(selectedAgent: "all" | AgentSkillFlavor): string {
+  return selectedAgent === "all" ? "all" : selectedAgent;
+}
+
+function selectedFlavorRows(
+  data: SkillsLinkResult,
+): Array<[AgentSkillFlavor, SkillLinkRow[]]> {
+  const rows: Array<[AgentSkillFlavor, SkillLinkRow[]]> = [];
+  if (data.claude !== undefined) {
+    rows.push(["claude", data.claude]);
+  }
+  if (data.codex !== undefined) {
+    rows.push(["codex", data.codex]);
+  }
+  return rows;
+}
+
 function formatAgentSkillsLinkText(data: SkillsLinkResult): string {
   const lines: string[] = [
-    `Linked agent skills (repo: ${data.repo_root})`,
+    `Linked agent skills (repo: ${data.repo_root}, agent: ${selectedAgentLabel(data.selected_agent)})`,
     "",
-    "Claude Code (.claude/skills):",
   ];
-  for (const row of data.claude) {
-    lines.push(`  ${row.name}  →  ${row.target_relative}`);
-  }
-  lines.push("", "Codex (.agents/skills):");
-  for (const row of data.codex) {
-    lines.push(`  ${row.name}  →  ${row.target_relative}`);
+  for (const [flavor, rows] of selectedFlavorRows(data)) {
+    lines.push(
+      flavor === "claude"
+        ? "Claude Code (.claude/skills):"
+        : "Codex (.agents/skills):",
+    );
+    for (const row of rows) {
+      lines.push(`  ${row.name}  →  ${row.target_relative}`);
+    }
+    lines.push("");
   }
   return `${lines.join("\n")}\n`;
 }
 
 function formatAgentSkillsUnlinkText(data: SkillsUnlinkResult): string {
   const lines: string[] = [
-    `Removed agent skill symlinks (repo: ${data.repo_root})`,
+    `Removed agent skill symlinks (repo: ${data.repo_root}, agent: ${selectedAgentLabel(data.selected_agent)})`,
     "",
   ];
   if (data.removed.length === 0) {
@@ -272,7 +295,7 @@ function formatAgentSkillsUnlinkText(data: SkillsUnlinkResult): string {
       `Already missing (${String(data.skipped_missing.length)} path(s)) — skipped.`,
     );
   } else {
-    lines.push("No missing paths (all 10 expected links existed).");
+    lines.push("No missing paths.");
   }
   return `${lines.join("\n")}\n`;
 }
@@ -290,30 +313,76 @@ const SKILL_STATE_LABEL: Record<
 
 function formatAgentSkillsStatusText(data: SkillsStatusResult): string {
   const lines: string[] = [
-    `Agent skill symlinks (repo: ${data.repo_root})`,
+    `Agent skill symlinks (repo: ${data.repo_root}, agent: ${selectedAgentLabel(data.selected_agent)})`,
     "",
-    "Claude Code (.claude/skills):",
   ];
-  for (const e of data.entries.filter((x) => x.flavor === "claude")) {
-    lines.push(`  ${e.name.padEnd(24)}  ${SKILL_STATE_LABEL[e.state]}`);
-  }
-  lines.push("", "Codex (.agents/skills):");
-  for (const e of data.entries.filter((x) => x.flavor === "codex")) {
-    lines.push(`  ${e.name.padEnd(24)}  ${SKILL_STATE_LABEL[e.state]}`);
+  for (const flavor of AGENT_SKILL_FLAVORS) {
+    const entries = data.entries.filter((x) => x.flavor === flavor);
+    if (entries.length === 0) {
+      continue;
+    }
+    lines.push(
+      flavor === "claude"
+        ? "Claude Code (.claude/skills):"
+        : "Codex (.agents/skills):",
+    );
+    for (const e of entries) {
+      lines.push(`  ${e.name.padEnd(24)}  ${SKILL_STATE_LABEL[e.state]}`);
+    }
+    lines.push("");
   }
   return `${lines.join("\n")}\n`;
+}
+
+function parseSkillsArgs(rest: string[]): {
+  json: boolean;
+  agent: "all" | AgentSkillFlavor;
+} {
+  let json = false;
+  let agent: "all" | AgentSkillFlavor = "all";
+  let sawAgent = false;
+  for (let i = 0; i < rest.length; i++) {
+    const arg = rest[i];
+    if (arg === "--json") {
+      json = true;
+      continue;
+    }
+    if (arg === "--agent") {
+      if (sawAgent) {
+        throw new Error("duplicate --agent");
+      }
+      sawAgent = true;
+      const value = rest[i + 1];
+      if (
+        value === undefined ||
+        value.startsWith("--") ||
+        !["claude", "codex", "all"].includes(value)
+      ) {
+        throw new Error("usage: --agent <claude|codex|all>");
+      }
+      agent = value as "all" | AgentSkillFlavor;
+      i += 1;
+      continue;
+    }
+    throw new Error(
+      "usage: pw skills link|unlink|status [--agent claude|codex|all] [--json]",
+    );
+  }
+  return { json, agent };
 }
 
 function runAgentSkillsCli(
   subcommand: string | undefined,
   rest: string[],
 ): number {
-  const json = rest.includes("--json");
-  const extra = rest.filter((a) => a !== "--json");
-  if (extra.length > 0) {
+  let parsed: { json: boolean; agent: "all" | AgentSkillFlavor };
+  try {
+    parsed = parseSkillsArgs(rest);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
     printJson({
       status: "error",
-      message: "usage: pw skills link|unlink|status [--json]",
+      message,
     });
     return 1;
   }
@@ -327,8 +396,8 @@ function runAgentSkillsCli(
   }
   try {
     if (subcommand === "link") {
-      const result = linkAgentSkills(root);
-      if (json) {
+      const result = linkAgentSkills(root, parsed.agent);
+      if (parsed.json) {
         printJson(result);
       } else {
         process.stdout.write(formatAgentSkillsLinkText(result));
@@ -336,8 +405,8 @@ function runAgentSkillsCli(
       return 0;
     }
     if (subcommand === "unlink") {
-      const result = unlinkAgentSkills(root);
-      if (json) {
+      const result = unlinkAgentSkills(root, parsed.agent);
+      if (parsed.json) {
         printJson(result);
       } else {
         process.stdout.write(formatAgentSkillsUnlinkText(result));
@@ -345,8 +414,8 @@ function runAgentSkillsCli(
       return 0;
     }
     if (subcommand === "status") {
-      const result = statusAgentSkills(root);
-      if (json) {
+      const result = statusAgentSkills(root, parsed.agent);
+      if (parsed.json) {
         printJson(result);
       } else {
         process.stdout.write(formatAgentSkillsStatusText(result));
@@ -355,7 +424,8 @@ function runAgentSkillsCli(
     }
     printJson({
       status: "error",
-      message: "usage: pw skills link|unlink|status [--json]",
+      message:
+        "usage: pw skills link|unlink|status [--agent claude|codex|all] [--json]",
     });
     return 1;
   } catch (error) {

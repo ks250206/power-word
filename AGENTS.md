@@ -72,3 +72,4 @@ pnpm exec -- pw search keyword "<query>"
 | 15 | `hybrid-score-normalization` | completed | `mergeHybrid` を脚ごと max 正規化＋等重み合成にし、SSOT・テストを更新する |
 | 16 | `pw-skills-and-agents-docs` | completed | `pw skills link|unlink|status` を追加し、`CLAUDE.md` を `AGENTS.md` への入口に統合する |
 | 17 | `readme-user-journey` | completed | README を初回利用者向けの入口に整理し、後半にコマンドブロックの早見を残す |
+| 18 | `skills-agent-selector` | completed | `pw skills` で claude / codex / all を引数で切り替えられるようにする |

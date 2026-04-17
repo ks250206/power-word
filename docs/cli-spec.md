@@ -22,9 +22,9 @@
 | 統計 | `pw stats` | カテゴリ別件数。先頭に `PW_ROOT` / DB パス。`[--json]` |
 | DB | `pw db doctor` | JSON |
 | DB | `pw db stats` | JSON |
-| エージェント | `pw skills link` | 必須 5 skill のシンボリックリンク作成（DB 不使用） |
-| エージェント | `pw skills unlink` | 上記リンクの削除 |
-| エージェント | `pw skills status` | `[--json]`。リンク状態の一覧 |
+| エージェント | `pw skills link [--agent <claude\|codex\|all>]` | 必須 5 skill のシンボリックリンク作成（DB 不使用） |
+| エージェント | `pw skills unlink [--agent <claude\|codex\|all>]` | 上記リンクの削除 |
+| エージェント | `pw skills status [--agent <claude\|codex\|all>]` | `[--json]`。リンク状態の一覧 |
 
 多くのサブコマンドは **`--json`** で機械可読出力に切り替わる（人間向けテキストが既定）。
 

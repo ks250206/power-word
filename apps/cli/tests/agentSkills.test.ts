@@ -50,7 +50,7 @@ describe("agentSkills", () => {
     expect(linked.claude).toHaveLength(AGENT_SKILL_NAMES.length);
     expect(linked.codex).toHaveLength(AGENT_SKILL_NAMES.length);
 
-    for (const row of linked.claude) {
+    for (const row of linked.claude ?? []) {
       expect(lstatSync(row.link_path).isSymbolicLink()).toBe(true);
       const target = readlinkSync(row.link_path);
       expect(path.resolve(path.dirname(row.link_path), target)).toBe(
@@ -74,5 +74,20 @@ describe("agentSkills", () => {
     const second = unlinkAgentSkills(root);
     expect(second.removed.length).toBe(0);
     expect(second.skipped_missing.length).toBe(AGENT_SKILL_NAMES.length * 2);
+  });
+
+  it("link and status can target only one agent flavor", () => {
+    const root = mkdtempSync(path.join(tmpdir(), "pw-skills-one-"));
+    writeMinimalSkillRepo(root);
+
+    const linked = linkAgentSkills(root, "codex");
+    expect(linked.selected_agent).toBe("codex");
+    expect(linked.claude).toBeUndefined();
+    expect(linked.codex).toHaveLength(AGENT_SKILL_NAMES.length);
+
+    const st = statusAgentSkills(root, "codex");
+    expect(st.selected_agent).toBe("codex");
+    expect(st.entries).toHaveLength(AGENT_SKILL_NAMES.length);
+    expect(st.entries.every((e) => e.flavor === "codex")).toBe(true);
   });
 });

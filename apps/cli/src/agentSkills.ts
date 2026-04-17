@@ -11,6 +11,8 @@ export const AGENT_SKILL_NAMES = [
 ] as const;
 
 export type AgentSkillName = (typeof AGENT_SKILL_NAMES)[number];
+export const AGENT_SKILL_FLAVORS = ["claude", "codex"] as const;
+export type AgentSkillFlavor = (typeof AGENT_SKILL_FLAVORS)[number];
 
 export type SkillLinkRow = {
   name: string;
@@ -22,8 +24,9 @@ export type SkillLinkRow = {
 export type SkillsLinkResult = {
   status: "ok";
   repo_root: string;
-  claude: SkillLinkRow[];
-  codex: SkillLinkRow[];
+  selected_agent: "all" | AgentSkillFlavor;
+  claude?: SkillLinkRow[];
+  codex?: SkillLinkRow[];
 };
 
 export type SkillStatusEntry = {
@@ -42,15 +45,21 @@ export type SkillStatusEntry = {
 export type SkillsStatusResult = {
   status: "ok";
   repo_root: string;
+  selected_agent: "all" | AgentSkillFlavor;
   entries: SkillStatusEntry[];
 };
 
 export type SkillsUnlinkResult = {
   status: "ok";
   repo_root: string;
+  selected_agent: "all" | AgentSkillFlavor;
   removed: string[];
   skipped_missing: string[];
 };
+
+function selectedFlavors(agent: "all" | AgentSkillFlavor): AgentSkillFlavor[] {
+  return agent === "all" ? [...AGENT_SKILL_FLAVORS] : [agent];
+}
 
 function assertSkillSourcesExist(root: string): void {
   for (const name of AGENT_SKILL_NAMES) {
@@ -84,7 +93,7 @@ function removeLinkIfSymlink(linkPath: string): void {
 
 function linkOne(
   root: string,
-  flavor: "claude" | "codex",
+  flavor: AgentSkillFlavor,
   name: AgentSkillName,
 ): SkillLinkRow {
   const sourceDir =
@@ -108,21 +117,33 @@ function linkOne(
   };
 }
 
-export function linkAgentSkills(root: string): SkillsLinkResult {
+export function linkAgentSkills(
+  root: string,
+  agent: "all" | AgentSkillFlavor = "all",
+): SkillsLinkResult {
   assertSkillSourcesExist(root);
-  const claude: SkillLinkRow[] = [];
-  const codex: SkillLinkRow[] = [];
-  for (const name of AGENT_SKILL_NAMES) {
-    claude.push(linkOne(root, "claude", name));
-    codex.push(linkOne(root, "codex", name));
+  const result: SkillsLinkResult = {
+    status: "ok",
+    repo_root: root,
+    selected_agent: agent,
+  };
+  for (const flavor of selectedFlavors(agent)) {
+    const rows: SkillLinkRow[] = [];
+    for (const name of AGENT_SKILL_NAMES) {
+      rows.push(linkOne(root, flavor, name));
+    }
+    result[flavor] = rows;
   }
-  return { status: "ok", repo_root: root, claude, codex };
+  return result;
 }
 
-export function unlinkAgentSkills(root: string): SkillsUnlinkResult {
+export function unlinkAgentSkills(
+  root: string,
+  agent: "all" | AgentSkillFlavor = "all",
+): SkillsUnlinkResult {
   const removed: string[] = [];
   const skipped_missing: string[] = [];
-  for (const flavor of ["claude", "codex"] as const) {
+  for (const flavor of selectedFlavors(agent)) {
     const linkDir =
       flavor === "claude"
         ? path.join(root, ".claude", "skills")
@@ -143,12 +164,18 @@ export function unlinkAgentSkills(root: string): SkillsUnlinkResult {
       removed.push(linkPath);
     }
   }
-  return { status: "ok", repo_root: root, removed, skipped_missing };
+  return {
+    status: "ok",
+    repo_root: root,
+    selected_agent: agent,
+    removed,
+    skipped_missing,
+  };
 }
 
 function statusOne(
   root: string,
-  flavor: "claude" | "codex",
+  flavor: AgentSkillFlavor,
   name: AgentSkillName,
 ): SkillStatusEntry {
   const linkDir =
@@ -209,11 +236,15 @@ function statusOne(
   };
 }
 
-export function statusAgentSkills(root: string): SkillsStatusResult {
+export function statusAgentSkills(
+  root: string,
+  agent: "all" | AgentSkillFlavor = "all",
+): SkillsStatusResult {
   const entries: SkillStatusEntry[] = [];
-  for (const name of AGENT_SKILL_NAMES) {
-    entries.push(statusOne(root, "claude", name));
-    entries.push(statusOne(root, "codex", name));
+  for (const flavor of selectedFlavors(agent)) {
+    for (const name of AGENT_SKILL_NAMES) {
+      entries.push(statusOne(root, flavor, name));
+    }
   }
-  return { status: "ok", repo_root: root, entries };
+  return { status: "ok", repo_root: root, selected_agent: agent, entries };
 }

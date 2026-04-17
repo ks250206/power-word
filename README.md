@@ -91,9 +91,9 @@ pnpm exec -- pw db stats
 ### skills 補助
 
 ```bash
-pnpm exec -- pw skills link
-pnpm exec -- pw skills unlink
-pnpm exec -- pw skills status
+pnpm exec -- pw skills link --agent <claude|codex|all>
+pnpm exec -- pw skills unlink --agent <claude|codex|all>
+pnpm exec -- pw skills status --agent <claude|codex|all>
 ```
 
 ## 次の導線

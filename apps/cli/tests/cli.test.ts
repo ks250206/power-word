@@ -421,4 +421,72 @@ describe("pw cli", () => {
       }
     }
   });
+
+  it("pw skills link --agent codex only creates codex links", async () => {
+    const root = mkdtempSync(path.join(tmpdir(), "pw-cli-skills-agent-"));
+    writeMinimalRepoWithSkills(root);
+    const prevCodeRoot = process.env.PW_CODE_ROOT;
+    process.env.PW_CODE_ROOT = root;
+    try {
+      const capture = captureStdout();
+      const code = await runCli(["skills", "link", "--agent", "codex"]);
+      capture.restore();
+
+      expect(code).toBe(0);
+      const out = capture.chunks.join("");
+      expect(out).toContain("agent: codex");
+      expect(out).toContain("Codex (.agents/skills):");
+      expect(out).not.toContain("Claude Code (.claude/skills):");
+      for (const name of AGENT_SKILL_NAMES) {
+        expect(
+          readFileSync(
+            path.join(root, ".agents", "skills", name, "SKILL.md"),
+            "utf8",
+          ),
+        ).toContain(`# ${name}`);
+      }
+    } finally {
+      if (prevCodeRoot === undefined) {
+        delete process.env.PW_CODE_ROOT;
+      } else {
+        process.env.PW_CODE_ROOT = prevCodeRoot;
+      }
+    }
+  });
+
+  it("pw skills status --agent claude --json only returns claude entries", async () => {
+    const root = mkdtempSync(path.join(tmpdir(), "pw-cli-skills-status-"));
+    writeMinimalRepoWithSkills(root);
+    const prevCodeRoot = process.env.PW_CODE_ROOT;
+    process.env.PW_CODE_ROOT = root;
+    try {
+      await runCli(["skills", "link", "--agent", "claude"]);
+      const capture = captureStdout();
+      const code = await runCli([
+        "skills",
+        "status",
+        "--agent",
+        "claude",
+        "--json",
+      ]);
+      capture.restore();
+
+      expect(code).toBe(0);
+      const result = JSON.parse(capture.chunks.join("")) as {
+        selected_agent: string;
+        entries: Array<{ flavor: string }>;
+      };
+      expect(result.selected_agent).toBe("claude");
+      expect(result.entries).toHaveLength(AGENT_SKILL_NAMES.length);
+      expect(result.entries.every((entry) => entry.flavor === "claude")).toBe(
+        true,
+      );
+    } finally {
+      if (prevCodeRoot === undefined) {
+        delete process.env.PW_CODE_ROOT;
+      } else {
+        process.env.PW_CODE_ROOT = prevCodeRoot;
+      }
+    }
+  });
 });
